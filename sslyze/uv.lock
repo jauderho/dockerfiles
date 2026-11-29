@@ -138,16 +138,31 @@ wheels = [
 ]
 
 [[package]]
+name = "dnspython"
+version = "2.9.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/76/49/900383b471c645a3c397f47b3211d1fcecb3a540c98f683494cdf86b33de/dnspython-2.9.2.tar.gz", hash = "sha256:8d4d39a513e649d634004ce4d39ade2352efcea472a0247535a5c2d18a9d7ba9", size = 455484, upload-time = "2026-11-03T23:56:53.601Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1e/0c/5346358b3a20275d256978c35203ddc2c8617f78c1b23795b79ba22ced6d/dnspython-2.9.2-py3-none-any.whl", hash = "sha256:af15f7d385a6ae2fb35a796fde2138004c8c42c7389090e2addc83e3b3340fd8", size = 360455, upload-time = "2026-11-03T23:56:52.088Z" },
+]
+
+[[package]]
 name = "nassl"
-version = "5.4.0"
+version = "7.0.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/43/85/c536499d17ae62a139c831e526404f9632e167579790c18a494cd085271d/nassl-5.4.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:d7ff3016a2ba16bbf82183220b3ad30e7812fb71170ab67e91b04d2705ee1926", size = 2038993, upload-time = "2025-12-29T18:20:19.639Z" },
-    { url = "https://files.pythonhosted.org/packages/19/a0/20633db2c3a9e2c4538d5e9adb7774ab29fda590d6ab38b8e9d8ba9a54ca/nassl-5.4.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:9d97c6a840d04e759e2684b979137ef7ca570b44bf3a045499969261547b2499", size = 2602975, upload-time = "2025-12-29T18:20:20.841Z" },
-    { url = "https://files.pythonhosted.org/packages/47/24/18b8ebfa446f4e1d99c4894ec2adbb380a56881ad94e60495321d2730a24/nassl-5.4.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:60ec703b9aee8d6ffb2fd25228124e3eb721a676cd23948d33ea86f20c2c44db", size = 2705401, upload-time = "2025-12-29T18:20:22.108Z" },
-    { url = "https://files.pythonhosted.org/packages/af/93/72ce6c219fb67fadd9e3fa5051d034c3b55fa34e1a5bc53817d8ebdd9f77/nassl-5.4.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:36c1c2c18aa5e75f7a3188a24089b4b49e582baf845050ca1819098a257fae2f", size = 2649195, upload-time = "2025-12-29T18:20:23.644Z" },
-    { url = "https://files.pythonhosted.org/packages/13/cb/c93715e5097137c3fab285b88f1115e737756701553cf4789eb9c1c94aa9/nassl-5.4.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:e62af0fb4fadadfaf6712bf2ae4ea9b90020de35612d50bcebf75a7528d54505", size = 2753132, upload-time = "2025-12-29T18:20:25.261Z" },
-    { url = "https://files.pythonhosted.org/packages/e6/9c/58106fb55132d17fe543422ada64b56482656b563fae6662bc39574a8838/nassl-5.4.0-cp314-cp314-win_amd64.whl", hash = "sha256:3ab02e4fc9b3a817decb3df2a2a21741368ab3f3ea53f6342b8ff36d276a50b2", size = 1677781, upload-time = "2025-12-29T18:20:26.618Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/8e/203a65e73f8f89dc82e868c334826456de833346557c7558400f76785805/nassl-7.0.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:e3140c24b86182e8aed35d11deef43d009d5d3215fa9c7aeda21d53ae06f17b2", size = 4630386, upload-time = "2026-10-31T16:48:05.449Z" },
+    { url = "https://files.pythonhosted.org/packages/06/3f/a59475918bfcf58d0b16fac5aa5c33f9b0e39a9d1179a0e5deacd12254b3/nassl-7.0.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:11912d0afbc82c6c39fa5c5d191bc3362d2a3ae69fd3778a43702e27fcdea081", size = 5646333, upload-time = "2026-10-31T16:48:06.942Z" },
+    { url = "https://files.pythonhosted.org/packages/82/a5/547e9c72fdfc201e574574a2c1066b801720e8d97ded327235eb7a7d9f42/nassl-7.0.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:cc621517cd7bc43c3ce4d19393e8206f7d60c2178f771d4cee5995c11718ab47", size = 5397277, upload-time = "2026-10-31T16:48:08.632Z" },
+    { url = "https://files.pythonhosted.org/packages/05/4c/a82c3bf96caa7342d84c5cfd0d14c2fbdf716d11703c78843893210f7d8e/nassl-7.0.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:1cbbfe9b35012dbd093bd0f33d1692e3e11d080da2d471ca0e3919c9e3898d24", size = 5757065, upload-time = "2026-10-31T16:48:10.482Z" },
+    { url = "https://files.pythonhosted.org/packages/31/77/ef1ea0b6c9645c9a1e4a82aaf7a89102f807ecda8352d3a7bc7d6327badc/nassl-7.0.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:5c8bdae53ca29a3bf046548546d4f2aa334693e08a3d65fa55cebee5c8a5cec1", size = 5494380, upload-time = "2026-10-31T16:48:12.03Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/19/8b2f324ecc16dd6d6216717f3e726d6734d1987b4a539200c724d8d0a6ae/nassl-7.0.0-cp314-cp314-win_amd64.whl", hash = "sha256:d798348bee52f5d7f805c14f8d305998647128c84fbfaaa81ed4051f2e2d99da", size = 3341729, upload-time = "2026-10-31T16:48:13.494Z" },
+    { url = "https://files.pythonhosted.org/packages/31/b2/e014cadbb5675f84399132c4cc718743c1820137d9e045dd2c2439e477cc/nassl-7.0.0-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:262894e26cd0f2df48896d365f0ac9dde61638cb21c99243ce312b3258497d4b", size = 4630439, upload-time = "2026-10-31T16:48:15.007Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/79/20bbddfc83776d94b4116411f64dd754ad0a3852eabb17f755627dc18931/nassl-7.0.0-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:33516a39c1f53a5183207c2afa58240f89555160cda6892ea5d3b67d7b74230f", size = 5649160, upload-time = "2026-10-31T16:48:17.119Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/68/e1de555c9df5becc3bd2c8f390a7e097b380e7f3f4bd69bf30f96a79baa6/nassl-7.0.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:3b1ebd020f7a5163ef69f99ce66c907ade3cc8067e8716e74b6db5cc701c6175", size = 5399056, upload-time = "2026-10-31T16:48:18.843Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/9b/0ecedab88a6f19b2801bc04aea57d63ba4a6e6b10705cc3fb024401085f7/nassl-7.0.0-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:d2d2c3783c7d1b370b80335a05622c856c8765401d9dd673f6e3063f4e2cb7ef", size = 5760158, upload-time = "2026-10-31T16:48:20.407Z" },
+    { url = "https://files.pythonhosted.org/packages/16/db/6914ed84413e0d42b69d23603082f87c87fac4d0f622f4514e47da6a3611/nassl-7.0.0-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:a7d2277f74db55f300b25fe943aa993a95b228d2058c6b1a04b3ff02508c8fad", size = 5497510, upload-time = "2026-10-31T16:48:22.002Z" },
+    { url = "https://files.pythonhosted.org/packages/64/e2/da71dd97bc0628e29e6274e83d75dd71b942f4cfd191101c9836c44f3877/nassl-7.0.0-cp315-cp315-win_amd64.whl", hash = "sha256:3526ce06acb8538cff310648ce887fd0f14ff636a385c51d23bbe9778fb1ec6b", size = 3341735, upload-time = "2026-10-31T16:48:23.615Z" },
 ]
 
 [[package]]
@@ -248,15 +263,19 @@ wheels = [
 
 [[package]]
 name = "sslyze"
-version = "6.3.1"
+version = "7.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
+    { name = "dnspython" },
     { name = "nassl" },
     { name = "pydantic" },
     { name = "tls-parser" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/15/07/8f5c92c149bfe9cb31619eb46d8ab055be670c6c16c740122afd6b496150/sslyze-6.3.1.tar.gz", hash = "sha256:2cd4062f82a3fa605dbd34e3b71f99961e4e7cf438879da1c52f619855ffbc1d", size = 1065768, upload-time = "2026-03-29T09:58:58.034Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3b/fd/863e0b4e6e6b4559ded8d93c680984ba95884c398cf671942928513da2c9/sslyze-7.0.0.tar.gz", hash = "sha256:84bd14f9478fb7eedee274ac9c0488b4491439e9c16971f8f20f2c3dcec6c30f", size = 1014294, upload-time = "2026-11-29T08:42:55.491Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d3/0a/fa7bf046cf165fc6e5a334bed79c4bb7a96f3300ff97865643a0e5cdc94d/sslyze-7.0.0-py3-none-any.whl", hash = "sha256:6ebfcba494e050b252bc8ce19a59ef3fa53d166fe43b9d1ffd07a508d1e8f2d9", size = 1041093, upload-time = "2026-11-29T08:42:54.063Z" },
+]
 
 [[package]]
 name = "sslyze-project"
