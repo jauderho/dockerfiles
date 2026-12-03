@@ -28,6 +28,17 @@ RUN test -n "${BUILD_VERSION}" \
 		"https://github.com/AdguardTeam/AdGuardHome/releases/download/${BUILD_VERSION}/AdGuardHome_frontend.tar.gz" \
 		| tar xzf - -C /go/src/github.com/adguardteam/adguardhome \
 	&& test -f /go/src/github.com/adguardteam/adguardhome/build/static/index.html \
+	# TLS hardening: TLS 1.3 only, and no plain P-256 key exchange. The web UI,
+	# DoH/DoH3, DoT and DoQ all clone the server tls.Config built in
+	# internal/aghtls/defaultmanager.go (two literals), so patching those covers
+	# every listener. A config-only route (override_tls_ciphers) cannot do this:
+	# with MinVersion below 1.3, http2 panics on TLS 1.3-only cipher lists.
+	# Fails the build if upstream moves the target.
+	&& f=internal/aghtls/defaultmanager.go \
+	&& test "$(grep -c 'MinVersion: *tls\.VersionTLS12,' "$f")" -eq 2 \
+	&& sed -i 's/MinVersion: *tls\.VersionTLS12,/MinVersion: tls.VersionTLS13, CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.SecP384r1MLKEM1024, tls.SecP256r1MLKEM768, tls.X25519, tls.CurveP384, tls.CurveP521},/' "$f" \
+	&& test "$(grep -c 'MinVersion: tls\.VersionTLS13, CurvePreferences:' "$f")" -eq 2 \
+	&& ! grep -q 'VersionTLS1[012]' "$f" \
 	&& go get -u golang.org/x/crypto golang.org/x/net \
 	&& go mod tidy \
 	&& GOARM="${TARGETVARIANT#v}" go build -v -trimpath -ldflags="-s -w -X github.com/AdguardTeam/AdGuardHome/internal/version.version=${BUILD_VERSION}" . \
