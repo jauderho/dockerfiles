@@ -1,4 +1,4 @@
-FROM ghcr.io/jauderho/alpine:3.25.0@sha256:e4c0dc95989c882061269e3d0110c9b611fe6837c3d164b6b9592d32d196ea75
+FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
 #FROM alpine:edge@sha256:c8420124adc6f31031a88c85f53e1e78f419b1ac46b827fd1d4d0fdae2c7e3aa
 
 # https://nginx.org/en/download.html
