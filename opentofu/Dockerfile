@@ -2,8 +2,8 @@
 # linux/arm64 in internal/tofu/evaluate.go ("can't find source for ..." in
 # (*evaluationStateData).GetResource). Do not bump to 1.26.6 until this is fixed
 # upstream; revisit when Go 1.26.7 ships.
-FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.4-alpine3.24@sha256:3639a8b3e4cc482b070661c2b0e342ed633fd4a982c083b92738f168d9a9b273 AS build
-#FROM ghcr.io/jauderho/golang:1.27.4-alpine3.24@sha256:3639a8b3e4cc482b070661c2b0e342ed633fd4a982c083b92738f168d9a9b273 AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.4-alpine3.24@sha256:85d8a2f69cbe03888be804a14a9bd8bf1a41be6f56edd7ae7d1c2bf43880cbfd AS build
+#FROM ghcr.io/jauderho/golang:1.27.4-alpine3.24@sha256:85d8a2f69cbe03888be804a14a9bd8bf1a41be6f56edd7ae7d1c2bf43880cbfd AS build
 
 WORKDIR /go/src/github.com/opentofu/opentofu
 

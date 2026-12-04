@@ -1,6 +1,6 @@
 #FROM golang:1.13.5-alpine
 #FROM golang:1.12-alpine
-FROM ghcr.io/jauderho/golang:1.27.4-alpine3.24@sha256:3639a8b3e4cc482b070661c2b0e342ed633fd4a982c083b92738f168d9a9b273
+FROM ghcr.io/jauderho/golang:1.27.4-alpine3.24@sha256:85d8a2f69cbe03888be804a14a9bd8bf1a41be6f56edd7ae7d1c2bf43880cbfd
 
 COPY . /go/src/github.com/matt1484/bl3_auto_vip
 WORKDIR /go/src/github.com/matt1484/bl3_auto_vip
