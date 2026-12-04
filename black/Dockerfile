@@ -1,4 +1,4 @@
-FROM ghcr.io/jauderho/alpine:3.25.0@sha256:393bede2bb70624383f143aec4aca55209847933734a564afea7209d4ee98efe AS build
+FROM ghcr.io/jauderho/alpine:3.25.0@sha256:e4c0dc95989c882061269e3d0110c9b611fe6837c3d164b6b9592d32d196ea75 AS build
 
 ARG BUILD_VERSION
 ARG ARCHIVE_URL=https://github.com/psf/black/archive/
@@ -27,7 +27,7 @@ RUN test -n "${BUILD_VERSION}" && \
 
 # Same digest as the build stage: the venv hardcodes lib/python3.X, so a
 # different Python minor version here would silently break it.
-FROM ghcr.io/jauderho/alpine:3.25.0@sha256:393bede2bb70624383f143aec4aca55209847933734a564afea7209d4ee98efe
+FROM ghcr.io/jauderho/alpine:3.25.0@sha256:e4c0dc95989c882061269e3d0110c9b611fe6837c3d164b6b9592d32d196ea75
 
 ARG BUILD_VERSION
 
