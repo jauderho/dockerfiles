@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 env:
-  BUILD_VERSION: "3.24.4"
+  BUILD_VERSION: "3.25.0"
   DOCKER_CLI_EXPERIMENTAL: enabled
   REPOSITORY: ${{ github.repository_owner }}/${{ github.workflow }} 
 
