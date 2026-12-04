@@ -1,5 +1,5 @@
 #FROM ghcr.io/jauderho/golang:1.27.4-alpine3.24@sha256:3639a8b3e4cc482b070661c2b0e342ed633fd4a982c083b92738f168d9a9b273 AS build
-FROM ghcr.io/jauderho/alpine:3.24.4@sha256:afd0b70e71846b4efdac68e902f5bca4139009d3e653fa8e5023ad8bacef6d22 AS build
+FROM ghcr.io/jauderho/alpine:3.25.0@sha256:393bede2bb70624383f143aec4aca55209847933734a564afea7209d4ee98efe AS build
 
 ARG BUILD_VERSION
 

@@ -1,6 +1,6 @@
 #FROM rust:bullseye AS build
 FROM rust:1.100.1-alpine3.24@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS build
-#FROM ghcr.io/jauderho/alpine:3.24.4@sha256:afd0b70e71846b4efdac68e902f5bca4139009d3e653fa8e5023ad8bacef6d22 AS build
+#FROM ghcr.io/jauderho/alpine:3.25.0@sha256:393bede2bb70624383f143aec4aca55209847933734a564afea7209d4ee98efe AS build
 
 WORKDIR /usr/src/github.com/osrg/rustybgp/
 #COPY Cargo.toml Cargo.toml

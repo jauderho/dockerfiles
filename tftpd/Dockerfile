@@ -1,7 +1,7 @@
 # Copyright (c) 2018 kalaksi@users.noreply.github.com.
 # This work is licensed under the terms of the MIT license. For a copy, see <https://opensource.org/licenses/MIT>.
 
-FROM ghcr.io/jauderho/alpine:3.24.4@sha256:afd0b70e71846b4efdac68e902f5bca4139009d3e653fa8e5023ad8bacef6d22
+FROM ghcr.io/jauderho/alpine:3.25.0@sha256:393bede2bb70624383f143aec4aca55209847933734a564afea7209d4ee98efe
 
 ENV TFTPD_EXTRA_ARGS=""
 
