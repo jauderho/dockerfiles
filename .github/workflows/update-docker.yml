@@ -54,6 +54,7 @@ jobs:
             api.github.com:443
             auth.docker.io:443
             azure.archive.ubuntu.com:80
+            cdn.alpinelinux.org:443
             dl-cdn.alpinelinux.org:443
             download.docker.com:443
             files.pythonhosted.org:443
