@@ -1,0 +1,66 @@
+#
+# Weekly refresh of the total downloads badge in README.md
+# (Docker Hub pulls + GHCR downloads, see scripts/updateCount.sh)
+#
+name: Update Badge
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/updateCount.sh
+      - .github/workflows/update-badge.yml
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  update-badge:
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+            hub.docker.com:443
+
+      # checkout with a PAT so the commit can be pushed back
+      - name: Source checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.UPDATE_SECRET }}
+          fetch-depth: 1
+
+      - name: Setup SSH keys
+        env:
+          BOT_SSH_PRIVATE_KEY: ${{ secrets.JBOT_SSH_PRIVATE_KEY }}
+          BOT_SSH_PUBLIC_KEY: ${{ secrets.JBOT_SSH_PUBLIC_KEY }}
+        run: |
+          mkdir -m 700 -p ~/.ssh
+          echo "$BOT_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          echo "$BOT_SSH_PUBLIC_KEY" > ~/.ssh/id_ed25519.pub
+          chmod 600 ~/.ssh/id_ed25519
+          chmod 644 ~/.ssh/id_ed25519.pub
+
+      - name: Update badge
+        run: |
+          git config --global user.name "Gromit Bot"
+          git config --global user.email "gromit-bot@users.noreply.github.com"
+          git config --global user.signingkey ~/.ssh/id_ed25519.pub
+          git config --global gpg.format ssh
+          git config --global commit.gpgsign true
+          scripts/updateCount.sh
+          rm -rf ~/.ssh
