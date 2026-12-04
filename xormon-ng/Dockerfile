@@ -3,10 +3,9 @@
 # VERSION               1.0
 
 # ---------------------------------------------------------------------------
-# bun - build-time only. Supplies "bun audit", which generates the npm upgrade
-# list further down. Bind-mounted into that one step rather than COPY, so the
-# 80MB binary never lands in a layer (the runtime stage copies /usr/local
-# wholesale, so anything installed there would ship).
+# bun - the runtime's only JavaScript engine (copied into the runtime stage),
+# and "bun audit" at build time, which generates the npm upgrade list further
+# down. The build stage only bind-mounts it, so it is not copied twice.
 # ---------------------------------------------------------------------------
 FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS bun
 
@@ -84,11 +83,9 @@ RUN set -eux; \
 FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c AS build
 
 ARG BUILD_VERSION
+# Node.js and npm are build tools here only: they prune and patch node_modules
+# below. The runtime image runs everything on bun and ships neither.
 ARG NODE_VERSION=24.22.3
-# npm is upgraded past the version bundled with Node: older bundles (11.17.0)
-# vendor tar 7.5.16, while npm 11.18.0+ vendors tar 7.5.19, which carries the
-# fix for GHSA-23hp-3jrh-7fpw.
-ARG NPM_VERSION=^11.19.0
 ARG DEBIAN_FRONTEND=noninteractive
 
 # build-only tooling (never lands in the final image)
@@ -120,83 +117,15 @@ RUN curl -fsSL --proto "=https" --proto-redir "=https" "${DBD_ODBC_URL}" -o /tmp
     && cpanm --notest /tmp/dbd-odbc.tar.gz \
     && rm -rf /tmp/dbd-odbc.tar.gz /root/.cpanm /usr/local/man /usr/local/lib/*/perl/*/perllocal.pod
 
-# Node.js 24 (glibc prebuilt) into /usr/local; drop C++ headers/docs (only
-# needed to compile native addons, which we never do at runtime) - saves ~63MB
-RUN curl -fsSL --proto "=https" --proto-redir "=https" \
+# Node.js 24 (glibc prebuilt) into /opt/node, a build-only location: the runtime
+# stage copies /usr/local (DBD::ODBC above) but not /opt/node.
+RUN mkdir /opt/node \
+    && curl -fsSL --proto "=https" --proto-redir "=https" \
         "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz \
-    && tar xf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
-    && rm /tmp/node.tar.xz \
-    && npm install -g "npm@${NPM_VERSION}" --no-audit --no-fund \
-    && rm -rf /usr/local/include /usr/local/CHANGELOG.md /usr/local/README.md \
-       /usr/local/lib/node_modules/npm/docs /usr/local/lib/node_modules/npm/man \
-    # the prebuilt node binary carries its symbol table (~18MB). Nothing here
-    # profiles or debugs the runtime natively, and JS stack traces are
-    # unaffected - those come from V8, not ELF symbols.
-    && strip --strip-unneeded /usr/local/bin/node \
-    && node -v \
-    && npm -v
-
-# npm bundles its own copies of undici and ip-address, which trail their security
-# fixes (both are flagged in the image scan, and neither npm 11.21 nor 12.2 ships
-# the patched releases). Swap in the newest release of the same major so the
-# bundled tree stays API-compatible, then check npm still runs.
-RUN set -eux; \
-    nm=/usr/local/lib/node_modules/npm/node_modules; \
-    work="$(mktemp -d)"; \
-    for pkg in undici ip-address; do \
-        major="$(node -p "require('$nm/$pkg/package.json').version.split('.')[0]")"; \
-        rm -rf "$work/pkg" "$work"/*.tgz; mkdir "$work/pkg"; \
-        (cd "$work" && npm pack "$pkg@^$major" --silent >/dev/null && tar xzf ./*.tgz -C pkg --strip-components=1); \
-        old="$(node -p "require('$nm/$pkg/package.json').version")"; \
-        new="$(node -p "require('$work/pkg/package.json').version")"; \
-        rm -rf "$nm/$pkg"; mkdir "$nm/$pkg"; cp -a "$work/pkg/." "$nm/$pkg/"; \
-        echo "npm-patch: $pkg $old -> $new"; \
-    done; \
-    rm -rf "$work" /root/.npm; \
-    npm -v; \
-    npm view lodash version
-
-# npm's bundled minimatch 10 (GHSA-g3hv-75wg-m249) and glob 13
-# (GHSA-3g3m-2fjr-6pw4) are fixed only in minimatch 11 and glob 14, which no npm
-# release bundles yet. npm calls only minimatch(), minimatch.match(),
-# Minimatch#match, glob() and globSync(), which both new majors keep. Each is
-# installed with its own dependencies nested under it, so nothing else in npm's
-# tree changes. The npm commands after the swap exercise every caller:
-# workspaces (map-workspaces, get-workspaces), pack (ignore-walk, bin directory
-# normalization), query (arborist), cache verify (cacache) and run.
-RUN set -eux; \
-    nm=/usr/local/lib/node_modules/npm/node_modules; \
-    for spec in "minimatch@^11.0.9" "glob@^14.0.6"; do \
-        pkg="${spec%@*}"; \
-        work="$(mktemp -d)"; \
-        npm install --prefix "$work" "$spec" --ignore-scripts --no-audit --no-fund --silent; \
-        old="$(node -p "require('$nm/$pkg/package.json').version")"; \
-        rm -rf "$nm/$pkg"; \
-        mv "$work/node_modules/$pkg" "$nm/$pkg"; \
-        rm -rf "$work/node_modules/.bin" "$work/node_modules/.package-lock.json"; \
-        mkdir "$nm/$pkg/node_modules"; \
-        mv "$work/node_modules/"* "$nm/$pkg/node_modules/"; \
-        echo "npm-patch: $pkg $old -> $(node -p "require('$nm/$pkg/package.json').version")"; \
-        rm -rf "$work" /root/.npm; \
-    done; \
-    cd "$(mktemp -d)"; \
-    printf '{"name":"t","version":"1.0.0","workspaces":["packages/*"]}' > package.json; \
-    mkdir -p packages/a/bin; \
-    printf '{"name":"a","version":"1.0.0","files":["*.js","bin"],"directories":{"bin":"bin"},"scripts":{"t":"echo ok"}}' > packages/a/package.json; \
-    echo 'module.exports=1' > packages/a/index.js; echo x > packages/a/skip.txt; \
-    printf '#!/usr/bin/env node\n' > packages/a/bin/a-cli; \
-    npm pack -w a --dry-run > out.txt 2>&1; \
-    grep -q 'index.js' out.txt; \
-    grep -q 'bin/a-cli' out.txt; \
-    ! grep -q 'skip.txt' out.txt; \
-    npm run t -w a > out.txt; \
-    grep -q ok out.txt; \
-    npm install --ignore-scripts --no-audit --no-fund --silent; \
-    npm query '.workspace' > out.txt; \
-    grep -q '"name": "a"' out.txt; \
-    npm view lodash version; \
-    npm cache verify; \
-    cd /; rm -rf /root/.npm /tmp/tmp.*
+    && tar xf /tmp/node.tar.xz -C /opt/node --strip-components=1 \
+    && rm /tmp/node.tar.xz
+ENV PATH=/opt/node/bin:$PATH
+RUN node -v && npm -v
 
 # XorMon NG application tarball (content sits at archive root, no version dir)
 ADD https://xormon.com/download-static/xormon-ng/xormon-ng-${BUILD_VERSION}.tar.gz /tmp/xormon-ng.tar.gz
@@ -444,8 +373,44 @@ RUN apt-get update \
     # is unused here and unnecessary attack surface - remove it
        /usr/bin/pebble
 
-# Node.js 24 runtime (+ npm) from the build stage
+# DBD::ODBC (site perl) from the build stage. Node.js and npm stay behind in the
+# build stage's /opt/node.
 COPY --from=build /usr/local /usr/local
+
+# bun is the only JavaScript runtime. The app, startup.sh and xormon.sh call
+# "node" and "npm run" by name, so small shims hand those to bun (see bun-node
+# and bun-npm). bun-cluster-online.js is preloaded into every bun process to
+# make cluster workers report "online" the way Node does; without it the
+# process manager never starts the microservices. The "--preload=<path>" form is
+# required: with a space, "bun run <script>" stops parsing its arguments.
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY --chmod=755 bun-node /usr/local/bin/node
+COPY --chmod=755 bun-npm /usr/local/bin/npm
+COPY --chmod=644 bun-cluster-online.js /usr/local/lib/bun-cluster-online.js
+ENV BUN_OPTIONS="--preload=/usr/local/lib/bun-cluster-online.js"
+
+# Self-check of the shims and of the cluster behaviour the process manager
+# relies on: a forked worker that never loads node:cluster must still come
+# online, and its messages must reach the primary. Fails the build if a bun
+# upgrade changes any of this.
+RUN set -eux; \
+    bun --version; \
+    node -v | grep -qE '^v[0-9]+\.'; \
+    ! npm install 2>/dev/null; \
+    cd "$(mktemp -d)"; \
+    printf '%s\n' '{"name":"t","version":"1.0.0","scripts":{"t":"node -e \"console.log(40+2)\""}}' > package.json; \
+    npm run t | grep -qx 42; \
+    echo 'setInterval(() => process.send({ ping: 1 }), 200);' > w.js; \
+    printf '%s\n' \
+        'const c = require("cluster");' \
+        'c.setupPrimary({ exec: __dirname + "/w.js", silent: true });' \
+        'const w = c.fork(); let online = false;' \
+        'w.once("online", () => { online = true; });' \
+        'w.on("message", () => { if (online) { console.log("cluster ok"); process.exit(0); } });' \
+        'setTimeout(() => { console.error("cluster worker never came online"); process.exit(1); }, 10000);' \
+        > p.js; \
+    node p.js; \
+    cd /; rm -rf /tmp/tmp.*
 
 # setup default user
 RUN groupadd xormon \

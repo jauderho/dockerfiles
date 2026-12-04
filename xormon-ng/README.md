@@ -3,9 +3,10 @@ This is a dockerized version of [XoruX](https://www.xorux.com)'s next-generation
 unified monitoring frontend - [XorMon NG](https://xormon.com).
 
 It is built from the official XorMon NG `tar.gz` on top of [Ubuntu](https://hub.docker.com/_/ubuntu)
-(glibc) with Node.js 24 and only the necessary runtime dependencies. The image is
-slimmed down (source maps and non-amd64 artifacts removed) and is **amd64-only**,
-matching upstream.
+(glibc) with only the necessary runtime dependencies. The JavaScript runtime is
+[bun](https://bun.com), not Node.js: the image ships neither Node.js nor npm (see
+[Runtime](#runtime-bun-instead-of-nodejs)). The image is slimmed down (source maps
+and non-amd64 artifacts removed) and is **amd64-only**, matching upstream.
 
 ## Requirements
 
@@ -47,6 +48,27 @@ the first login.
 
 ---
 
+## Runtime: bun instead of Node.js
+
+The app runs on [bun](https://bun.com). The image ships no Node.js and no npm.
+Upstream's scripts call `node` and `npm run` by name, so `/usr/local/bin/node` and
+`/usr/local/bin/npm` are small shims that hand those calls to bun. The `npm` shim
+supports `npm run <script>` only.
+
+bun was checked against the Node.js image on a TimescaleDB:
+- Both start the same set of services.
+- All 194 parameterless API GET routes return the same status codes and JSON shapes.
+- Migrations run the same way.
+- Report charts (vega and canvas) render the same: the SVG is identical byte for byte.
+
+Known differences:
+- **Memory.** It is about 30% higher.
+- **ssh2 ciphers.** The SSH connection test cannot offer `chacha20-poly1305`, because ssh2's native crypto
+  module is built for Node. The other ciphers work.
+- **Version shown.** The Node.js version shown in the UI is bun's compatibility version (v26.x).
+
+---
+
 ## Security hardening
 
 Official images use an out of date base image with vulnerabilities hence the need
@@ -70,13 +92,10 @@ require recompiling upstream:
   The build checks that typeorm's entity, subscriber and migration globs find the
   same files and classes before and after; startup, all migrations and the web UI
   were also checked against a TimescaleDB to behave the same as before.
-- **npm's own dependencies** — the `undici` and `ip-address` copies bundled inside
-  npm are replaced with the newest release of the same major, because the npm
-  releases themselves trail those fixes. Its `minimatch` 10 and `glob` 13 move to
-  11 and 14 (GHSA-g3hv-75wg-m249, GHSA-3g3m-2fjr-6pw4), which npm only calls
-  through APIs the new majors keep; the build runs npm workspace, pack, query,
-  run and cache commands afterwards. npm stays in the image because the app runs
-  `npm run typeorm:migration:run` at startup and on upgrade.
+- **No Node.js or npm** — bun runs the app, so the Node.js binary and npm (with
+  the `tar`, `undici`, `ip-address`, `minimatch` and `glob` copies it bundles,
+  which trail their fixes) are not in the image. Node.js and npm are used only in
+  the build stage, to prune and patch `node_modules`.
 - **Go binaries** — `linux-router`, `linux-service`, `agent` and `otel-exporter`
   are rebuilt from the upstream source tarball (`xormon-ng-<ver>-source.tar.gz`)
   in a `GOBUILD` stage on the pinned `golang:1.27.4` image, replacing the

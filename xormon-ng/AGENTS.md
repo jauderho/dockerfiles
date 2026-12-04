@@ -7,8 +7,15 @@ These notes add to the repository root `AGENTS.md`. Read `Dockerfile` and `READM
 - Upstream ships a closed tarball: `https://xormon.com/download-static/xormon-ng/xormon-ng-<ver>.tar.gz`. It has no GitHub releases and no source for the Node `dist/` code. The Go source is in a second tarball, `xormon-ng-<ver>-source.tar.gz` (same directory; the download page links it through a registration form, but the static URL works). The `GOBUILD` stage rebuilds the Go binaries from it.
 - The source tarball has no generated protobuf code and its `go.sum` files are incomplete. `GOBUILD` runs `protoc` (as `xormon.sh` does) and `go mod tidy`. If upstream adds a Go module or changes how `xormon.sh` builds, change `GOBUILD` to match.
 - `BUILD_VERSION` is set in `.github/workflows/xormon-ng.yml`. `scripts/updateDockerImages.sh` (`resolve_xormon`) updates it by reading `xormon.com/download.php`.
-- The image is amd64 only. It uses Ubuntu (glibc) and the official Node 24 tarball, not Alpine. The prebuilt native modules (`canvas`, `cpu-features`, `ssh2`) need glibc and cannot be rebuilt.
-- At startup, `startup.sh` runs `npm run start:runtime`, which runs `node dist/verify.js` (TypeORM migrations) and then `pm2-runtime`. So npm must stay in the image.
+- The image is amd64 only. It uses Ubuntu (glibc), not Alpine. The prebuilt native modules (`canvas`, `cpu-features`, `ssh2`) need glibc and cannot be rebuilt.
+- The runtime is bun. The image has no Node.js and no npm. The build stage uses Node 24 and npm from `/opt/node` to prune and patch `node_modules`; `/opt/node` is never copied to the runtime stage.
+- The app, `startup.sh` and `xormon.sh` call `node` and `npm run` by name. Shims hand them to bun:
+  - `bun-node` becomes `/usr/local/bin/node`. It runs `exec -a node bun`, and answers `-v` itself because bun's node mode has no `-v`. `xormon.sh` checks `node -v`.
+  - `bun-npm` becomes `/usr/local/bin/npm`. It supports only `npm run <script>`, and refuses `npm ci` and `npm install`.
+- `startup.sh` runs `npm run start:runtime`, which runs `node dist/verify.js` (TypeORM migrations) and then `node dist/process-manager/index.js`. The process manager starts `backend` with `cluster.fork()` and the rest with `child_process`.
+- `bun-cluster-online.js` is preloaded into every bun process through `BUN_OPTIONS`. bun 1.4.5 reports a cluster worker "online" only once the worker loads `node:cluster`. The backend does not load it before it waits on the manager, and the manager ignores workers that are not online, so without the preload the backend's IPC times out, it restarts every 30 s, and the microservices never start.
+  - Use `--preload=<path>`. With a space, `bun run <script>` stops parsing its arguments.
+  - The runtime stage's self-check fails the build if a bun upgrade breaks the shims or this behaviour.
 - The app needs an external TimescaleDB, set with the `DB_*` variables. The image does not include a database.
 
 ## Rules
@@ -20,8 +27,8 @@ These notes add to the repository root `AGENTS.md`. Read `Dockerfile` and `READM
   1. Proof that the app's calls still work: a build-time check such as the glob before/after `cmp`.
   2. A runtime test (below).
   3. An update to `README.md` ("Security hardening" / "Not fixed").
-- The packages bundled inside npm (`undici`, `ip-address`, `minimatch`, `glob`) are replaced on purpose because npm releases trail the fixes. After you swap one, run the npm smoke test in the same `RUN`.
-- Keep the `bun` stage as a bind mount only. `/usr/local` is copied whole into the runtime image, so anything installed there ships.
+- Never install Node.js or npm under `/usr/local` in the build stage. `/usr/local` is copied whole into the runtime image (for DBD::ODBC), so anything installed there ships.
+- Do not bring Node.js back to the runtime to fix one feature. Check the bun differences below first.
 
 ## Known blockers (do not retry without new facts)
 
@@ -31,6 +38,15 @@ These notes add to the repository root `AGENTS.md`. Read `Dockerfile` and `READM
 - **`agent-aix-ppc64`:** the AIX binary keeps its old Go stdlib. It is not rebuilt here.
 - **nodemailer, pm2, uuid 8:** these need a major upgrade and have not been tested.
 - **pip's vendored urllib3/msgpack/setuptools:** pip must stay because the analyzer runs `pip freeze`.
+
+## Known bun differences
+
+These were measured against the Node image with the runtime test below.
+- `cpu-features` and ssh2's `sshcrypto.node` are built for Node's ABI, so bun cannot load them. ssh2 catches the failed load and uses `node:crypto`. Every cipher still works except `chacha20-poly1305@openssh.com`. ssh2 is used only by the SSH connection test (`sshTestService`), and default negotiation picks `aes128-gcm`.
+- Memory is about 30% higher: about 3.0 GiB against 2.3 GiB for the whole container at idle.
+- `node -v` reports bun's Node compatibility version (v26.x), and the UI shows that as the Node version.
+- JavaScriptCore words errors differently from V8. For example, "null is not an object (evaluating …)" replaces "Cannot read properties of null".
+- A missing microservice binary (`otel-exporter`, `xormon-agent`) shows up as exit code 127, not as an `ENOENT` error event. The restart behaviour is the same.
 
 ## Build and test
 
@@ -42,17 +58,19 @@ docker build --build-arg BUILD_VERSION=<ver> -t xormon-ng:test xormon-ng
 
 The build checks itself and fails on a bad change. It looks for:
 - `npm-patch:` and `npm-major:` lines, which show each version change.
-- npm smoke test failures.
 - The glob `cmp` check.
 - Unusable bun audit JSON.
+- The runtime stage's bun self-check: the shims, `npm run`, and the cluster "online" behaviour.
 
 For any change beyond a same-major upgrade, also run a runtime test. Run it against both the new image and the published `ghcr.io/jauderho/xormon-ng:latest`:
 
 1. Start `timescale/timescaledb:latest-pg16` and xormon-ng with `DB_HOST`, `DB_PASSWORD` and `APP_SECRET` set.
 2. After about 60 s, check that `https://localhost:8443` returns 200 and a bad login returns 401.
 3. In the container, as `xormon` in `server-nest`, run `npm run typeorm:migration:run`. It must report "No migrations are pending".
-4. Compare the error lines in `docker logs` for the two images. They must match. The otel-exporter and xormon-agent ENOENT errors are already present in the published image.
-5. Run Grype on both images (`docker run anchore/grype <image>`) to count the vulnerabilities fixed and added.
+4. Compare the error lines in `docker logs` for the two images. They must match, allowing for the bun differences above. The otel-exporter and xormon-agent failures are already present in the published image.
+5. Check that `node dist/process-manager/cli.js status` lists the same services as running in both: 2 backend, 4 metrics-server, the Go `linux-router` and `linux-service`, the Perl `linux` service, and the Python analyzer.
+6. Compare every parameterless GET route as the seeded `xormon` user (password `xormon`). The status codes and JSON shapes must match.
+7. Run Grype on both images (`docker run anchore/grype <image>`) to count the vulnerabilities fixed and added.
 
 ## Code scanning
 

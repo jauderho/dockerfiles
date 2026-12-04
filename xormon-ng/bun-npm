@@ -1,0 +1,11 @@
+#!/bin/sh
+# /usr/local/bin/npm: the image has no npm. At runtime the app and startup.sh
+# only run package.json scripts ("npm run start:runtime", "npm run
+# typeorm:migration:run"), which bun runs the same way. Anything else (npm ci,
+# npm install) is a reinstall, which this image never does.
+if [ "$1" != run ]; then
+	echo "npm is not installed in this image; only 'npm run <script>' is supported (bun runs it)" >&2
+	exit 1
+fi
+shift
+exec /usr/local/bin/bun run "$@"

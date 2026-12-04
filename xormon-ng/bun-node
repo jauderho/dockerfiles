@@ -1,0 +1,9 @@
+#!/bin/bash
+# /usr/local/bin/node: the image has no Node.js, bun runs everything.
+# The app and xormon.sh call "node <script>"; bun treats an argv0 of "node" as
+# node mode. That mode has no -v/--version, which xormon.sh's version check
+# uses, so answer those here.
+case "$1" in
+	-v | --version) exec /usr/local/bin/bun -p process.version ;;
+esac
+exec -a node /usr/local/bin/bun "$@"

@@ -65,5 +65,6 @@ if [ ! -f "$SSLDIR/xormon.key" ] || [ ! -f "$SSLDIR/xormon.crt" ]; then
 fi
 
 # start the application in the foreground as the xormon user.
-# npm run start:runtime = node dist/verify.js && pm2-runtime production.config.js
+# "npm run start:runtime" = node dist/verify.js && node dist/process-manager/index.js
+# npm and node are the bun shims (see the Dockerfile), so bun runs all of it.
 exec runuser -u xormon -- bash -lc "cd '$APPDIR/server-nest' && exec npm run start:runtime"
