@@ -9,19 +9,19 @@ ARG ARCHIVE_URL=https://github.com/excalidraw/excalidraw/archive/
 ARG GIT_URL=https://github.com/jauderho/excalidraw.git
 #ARG NODE_ENV=production
 #ARG NODE_OPTIONS=--openssl-legacy-provider
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
 RUN test -n "${BUILD_VERSION}" \
 	&& apk update \
 	&& apk upgrade -a \
-	&& apk add --no-cache ca-certificates git yarn \
+	&& apk add --no-cache ca-certificates git \
 	&& update-ca-certificates \
 	&& git clone --depth 1 ${GIT_URL} . \
-	&& sed -i 's/"18.0.0 - [0-9][0-9]*.x.x"/">=18.0.0"/g' excalidraw-app/package.json \
-	&& sed -i 's/"18.0.0 - [0-9][0-9]*.x.x"/">=18.0.0"/g' package.json \
-	&& yarn config set ignore-engines true \
-	#&& yarn upgrade \
-	&& yarn --network-timeout 600000 \
-	&& NODE_ENV=production yarn build:app:docker
+	# upstream moved from yarn to pnpm; corepack (not bundled with Node 25+) provides the version pinned in package.json
+	&& npm install -g corepack \
+	&& corepack enable \
+	&& pnpm install --frozen-lockfile --package-import-method copy --config.fetch-timeout=600000 \
+	&& NODE_ENV=production pnpm build:app:docker
 	#&& git clone --depth 1 ${GIT_URL} . \
 	#&& yarn set version berry \
 	#&& git fetch origin 0a588a880b972f4e2f15e23bc244cce1c1ff2160 \
