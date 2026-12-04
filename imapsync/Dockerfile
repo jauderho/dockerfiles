@@ -24,8 +24,10 @@ RUN set -xe \
   libio-socket-inet6-perl \
   libio-tee-perl \
   libhtml-parser-perl \
-  libjson-webtoken-perl \
+  libjson-perl \
   libmail-imapclient-perl \
+  libmodule-build-perl \
+  libmodule-runtime-perl \
   libparse-recdescent-perl \
   libmodule-scandeps-perl \
   libpar-packer-perl \
@@ -43,6 +45,14 @@ RUN set -xe \
   openssl \
   ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
+  # Ubuntu 27.04 dropped libjson-webtoken-perl; install the same 0.10 release
+  # from CPAN, pinned by hash. Its deps come from apt above, so cpanm fetches
+  # nothing else.
+  && wget -O /tmp/JSON-WebToken-0.10.tar.gz https://cpan.metacpan.org/authors/id/X/XA/XAICRON/JSON-WebToken-0.10.tar.gz \
+  && echo "77c182a98528f1714d82afc548d5b3b4dc93e67069128bb9b9413f24cf07248b  /tmp/JSON-WebToken-0.10.tar.gz" | sha256sum -c - \
+  && cpanm --notest --no-man-pages /tmp/JSON-WebToken-0.10.tar.gz \
+  && rm -rf /tmp/JSON-WebToken-0.10.tar.gz /root/.cpanm \
+  && perl -MJSON::WebToken -e 'print "JSON::WebToken $JSON::WebToken::VERSION\n"' \
   && cd /usr/bin/ \
   && pwd \
   && wget -N https://imapsync.lamiral.info/imapsync \
