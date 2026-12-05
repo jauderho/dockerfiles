@@ -5,6 +5,7 @@ These notes add to the repository root `AGENTS.md`. Read `Dockerfile` and `READM
 ## Facts
 
 - Upstream ships a closed tarball: `https://xormon.com/download-static/xormon-ng/xormon-ng-<ver>.tar.gz`. It has no GitHub releases and no source for the Node `dist/` code. The Go source is in a second tarball, `xormon-ng-<ver>-source.tar.gz` (same directory; the download page links it through a registration form, but the static URL works). The `GOBUILD` stage rebuilds the Go binaries from it.
+- `GOBUILD` writes the binaries under the names the app runs: `xormon-agent` (not `agent`) and `otel-exporter` (not `otel-exporter-amd64`). Upstream's `post-upgrade.js` renames the prebuilt `*-<arch>` files, but `verify.js` skips it when `DOCKER` is set. A build check fails if the app's paths change.
 - The source tarball has no generated protobuf code and its `go.sum` files are incomplete. `GOBUILD` runs `protoc` (as `xormon.sh` does) and `go mod tidy`. If upstream adds a Go module or changes how `xormon.sh` builds, change `GOBUILD` to match.
 - `BUILD_VERSION` is set in `.github/workflows/xormon-ng.yml`. `scripts/updateDockerImages.sh` (`resolve_xormon`) updates it by reading `xormon.com/download.php`.
 - The image is amd64 only. It uses Ubuntu (glibc), not Alpine. The prebuilt native modules (`canvas`, `cpu-features`, `ssh2`) need glibc and cannot be rebuilt.
@@ -46,7 +47,7 @@ These were measured against the Node image with the runtime test below.
 - Memory is about 30% higher: about 3.0 GiB against 2.3 GiB for the whole container at idle.
 - `node -v` reports bun's Node compatibility version (v26.x), and the UI shows that as the Node version.
 - JavaScriptCore words errors differently from V8. For example, "null is not an object (evaluating …)" replaces "Cannot read properties of null".
-- A missing microservice binary (`otel-exporter`, `xormon-agent`) shows up as exit code 127, not as an `ENOENT` error event. The restart behaviour is the same.
+- A missing microservice binary shows up as exit code 127, not as an `ENOENT` error event. The restart behaviour is the same.
 
 ## Build and test
 
@@ -67,8 +68,8 @@ For any change beyond a same-major upgrade, also run a runtime test. Run it agai
 1. Start `timescale/timescaledb:latest-pg16` and xormon-ng with `DB_HOST`, `DB_PASSWORD` and `APP_SECRET` set.
 2. After about 60 s, check that `https://localhost:8443` returns 200 and a bad login returns 401.
 3. In the container, as `xormon` in `server-nest`, run `npm run typeorm:migration:run`. It must report "No migrations are pending".
-4. Compare the error lines in `docker logs` for the two images. They must match, allowing for the bun differences above. The otel-exporter and xormon-agent failures are already present in the published image.
-5. Check that `node dist/process-manager/cli.js status` lists the same services as running in both: 2 backend, 4 metrics-server, the Go `linux-router` and `linux-service`, the Perl `linux` service, and the Python analyzer.
+4. Compare the error lines in `docker logs` for the two images. They must match, allowing for the bun differences above.
+5. Check that `node dist/process-manager/cli.js status` lists the same services as running in both: 2 backend, 4 metrics-server, the Go `linux-router`, `linux-service`, `xormon-agent` and `otel-exporter`, the Perl `linux` service, and the Python analyzer.
 6. Compare every parameterless GET route as the seeded `xormon` user (password `xormon`). The status codes and JSON shapes must match.
 7. Run Grype on both images (`docker run anchore/grype <image>`) to count the vulnerabilities fixed and added.
 

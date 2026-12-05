@@ -42,6 +42,9 @@ RUN mkdir /src /out \
 
 # linux-router, linux-service and agent (three modules; the last two replace
 # linux-go with the root module, whose linux-grpc package is generated here).
+# Output names are the ones the app runs (agent -> xormon-agent), as xormon.sh
+# builds them: upstream's post-upgrade.js renames the prebuilt *-<arch> files,
+# but verify.js skips it when DOCKER is set, so nothing renames them here.
 # "go get" moves x/net and x/text to their latest release and updates go.sum;
 # the build fails if the result does not compile.
 WORKDIR /src/server-nest/microservices/linux-go
@@ -56,10 +59,9 @@ RUN set -eux; \
     export CGO_ENABLED=0 GOOS=linux GOARCH=amd64; \
     go build -trimpath -ldflags "-s -w" -o /out/linux-router router.go; \
     (cd linux-service && go build -trimpath -ldflags "-s -w" -o /out/linux-service .); \
-    (cd agent && go build -trimpath -ldflags "-s -w" -o /out/agent .)
+    (cd agent && go build -trimpath -ldflags "-s -w" -o /out/xormon-agent .)
 
-# otel-exporter (named otel-exporter-amd64 like upstream; post-upgrade.js copies
-# it to otel-exporter at start-up)
+# otel-exporter, under the name the app runs (see above)
 WORKDIR /src/server-nest/src/otel-exporter
 RUN set -eux; \
     pb=otel-exporter/internal/otlppb; \
@@ -75,7 +77,7 @@ RUN set -eux; \
         otel-proto/opentelemetry/proto/collector/metrics/v1/metrics_service.proto; \
     go get golang.org/x/text && go mod tidy; \
     CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-        go build -trimpath -ldflags "-s -w" -o /out/otel-exporter-amd64 .
+        go build -trimpath -ldflags "-s -w" -o /out/otel-exporter .
 
 # ---------------------------------------------------------------------------
 # Stage 1: build - download Node.js + the XorMon NG tarball, prune, build venv
@@ -146,8 +148,7 @@ RUN set -eux; \
     rm -f -- *-amd64 *-arm64 *-ppc64le *-s390x *-arm; \
     find . -maxdepth 1 -type f -exec chmod +x {} +; \
     cd /opt/xormon-ng; \
-    # post-upgrade.js copies otel-exporter-<arch> to otel-exporter at start-up,
-    # so only the amd64 variant is needed (and scanned) here.
+    # the prebuilt otel-exporter-<arch> files are replaced by the GOBUILD one.
     rm -f -- server-nest/microservices/otel-exporter/bin/*-amd64 \
              server-nest/microservices/otel-exporter/bin/*-arm64 \
              server-nest/microservices/otel-exporter/bin/*-ppc64le \
@@ -167,8 +168,20 @@ RUN set -eux; \
     rm -f server-nest/ssl/xormon.key server-nest/ssl/xormon.crt
 
 # Go binaries rebuilt in GOBUILD (see above)
-COPY --from=GOBUILD --chmod=755 /out/linux-router /out/linux-service /out/agent /opt/xormon-ng/server-nest/microservices/linux-go/bin/
-COPY --from=GOBUILD --chmod=755 /out/otel-exporter-amd64 /opt/xormon-ng/server-nest/microservices/otel-exporter/bin/
+COPY --from=GOBUILD --chmod=755 /out/linux-router /out/linux-service /out/xormon-agent /opt/xormon-ng/server-nest/microservices/linux-go/bin/
+COPY --from=GOBUILD --chmod=755 /out/otel-exporter /opt/xormon-ng/server-nest/microservices/otel-exporter/bin/
+# The process manager starts these by path; fail the build if upstream changes
+# the paths it runs, rather than ship services that cannot start.
+RUN set -eux; \
+    cd /opt/xormon-ng/server-nest; \
+    f=dist/service/microservices/microservices.service.js; \
+    grep -q 'linux-go/bin/xormon-agent' "$f"; \
+    grep -q "otelLabel = 'otel-exporter'" "$f"; \
+    grep -qF 'microservices/${otelLabel}/bin/${otelLabel}' "$f"; \
+    for b in linux-go/bin/linux-router linux-go/bin/linux-service linux-go/bin/xormon-agent \
+             otel-exporter/bin/otel-exporter; do \
+        test -x "microservices/$b"; \
+    done
 
 # Drop bundled devDependencies (typescript, jest, eslint, @nestjs/cli, ...);
 # pm2 and all 61 runtime deps are kept. Needs registry access: npm 11 fetches
