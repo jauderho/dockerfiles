@@ -43,8 +43,10 @@ These notes add to the repository root `AGENTS.md`. Read `Dockerfile` and `READM
 ## Known bun differences
 
 These were measured against the Node image with the runtime test below.
-- `cpu-features` and ssh2's `sshcrypto.node` are built for Node's ABI, so bun cannot load them. ssh2 catches the failed load and uses `node:crypto`. Every cipher still works except `chacha20-poly1305@openssh.com`. ssh2 is used only by the SSH connection test (`sshTestService`), and default negotiation picks `aes128-gcm`.
-- Memory is about 30% higher: about 3.0 GiB against 2.3 GiB for the whole container at idle.
+- ssh2 cannot offer `chacha20-poly1305@openssh.com`. Every other cipher works, and default negotiation picks `aes128-gcm`. ssh2 is used only by the SSH connection test (`sshTestService`). Two things block chacha20:
+  - ssh2's JS fallback needs `createCipheriv('chacha20')`. bun's crypto is BoringSSL, which has no raw ChaCha20 cipher.
+  - The native `sshcrypto.node` is built for Node's ABI. Rebuilding it for bun was tried on 2026-12-04 (Node 26 headers, nan 2.30, system OpenSSL 4) and it compiles, but bun cannot load it. bun loads V8 C++ addons only if they self-register from a static constructor; it does not look up `node_register_module_v147`. bun also lacks the `node::Buffer` C++ API (`Data`, `Length`, `HasInstance`) that the module calls for every packet. Do not retry without a bun release that adds these.
+- Memory is about 30% higher: about 3.0 GiB against 2.3 GiB for the whole container at idle. Measured on 2026-12-04, the GC heap is 25–40% *smaller* than V8's, and all of the extra is outside the heap. JavaScriptCore keeps bytecode, JIT code and its allocator's pages in native memory, while V8 keeps bytecode on its GC heap. `--smol` only tunes the GC heap, so it does not help (2,513 against 2,505 MB anonymous). The `npm run` wrapper process drops from 71 MB to 6 MB.
 - `node -v` reports bun's Node compatibility version (v26.x), and the UI shows that as the Node version.
 - JavaScriptCore words errors differently from V8. For example, "null is not an object (evaluating …)" replaces "Cannot read properties of null".
 - A missing microservice binary shows up as exit code 127, not as an `ENOENT` error event. The restart behaviour is the same.
