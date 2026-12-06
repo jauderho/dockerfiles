@@ -14,7 +14,7 @@ on:
     - cron: "0 8 * * 1"
 
 env:
-  BUILD_VERSION: "2026.12.04.232701"
+  BUILD_VERSION: "2026.12.06.003813"
   DOCKER_CLI_EXPERIMENTAL: enabled
   REPOSITORY: ${{ github.repository_owner }}/yt-dlp-nightly-builds
 
