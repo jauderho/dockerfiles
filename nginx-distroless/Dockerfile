@@ -32,7 +32,7 @@ RUN mkdir -p /opt/var/cache/nginx && \
     mkdir -p /opt/etc/ssl/certs && \
     cp /etc/ssl/certs/ca-certificates.crt /opt/etc/ssl/certs/ca-certificates.crt
 
-FROM gcr.io/distroless/base-debian13@sha256:1eb7e763df3f75a0d0eab87368f04e1bc61ce268caf3f2cbae765fa8fd4fd3e8
+FROM gcr.io/distroless/base-debian13@sha256:c2a088eab6618548f6f9077d9db72fe5a8ddc4829e20c7d4a93d1e1bd3105cec
 #FROM gcr.io/distroless/base-debian12@sha256:fabbf1c0c357a3d42550111351daed089b20a2c954df13ee2fcff60602515e84
 
 COPY --from=base /opt /
