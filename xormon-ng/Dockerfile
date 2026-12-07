@@ -403,6 +403,7 @@ RUN apt-get update \
     iproute2 \
     iputils-ping \
     openssh-client \
+    gnupg \
     python3 \
     libgomp1 \
     libatomic1 \
