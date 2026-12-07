@@ -243,6 +243,55 @@ RUN set -eux; \
     rm -f /tmp/glob-before.txt /tmp/glob-after.txt; \
     rm -rf /root/.npm
 
+# tar 7 -> 8 and glob 7 -> 14, majors the in-major policy below does not make.
+# - tar is the app's own dependency; most tar advisories against 7.5.22 are
+#   fixed only in 8. The app calls it in one file (confporter.js, config
+#   export/import of a user-supplied archive): tar.create({gzip, file, cwd})
+#   and tar.x({file, sync, cwd}). tar 8 dropped "sync"; it is ignored and the
+#   app awaits the call, so the import behaves the same. tar 8 has no
+#   dependencies. Archives move between instances, so 7 and 8 were checked to
+#   read each other's output.
+# - glob 7.2.3 (CVE-2026-144291, fixed in 14.0.6) sits under archiver-utils 2
+#   and 3 (exceljs -> archiver, zip-stream), which call only glob.sync(), kept
+#   by 14; it is installed with its dependencies nested under it. The third
+#   copy belongs to the rimraf 2 under fstream (exceljs -> unzipper), which
+#   needs glob 7's callback API; fstream only passes rimraf literal paths it
+#   created, so that rimraf gets globbing off by default and its glob 7 tree
+#   is removed.
+# major-swap-check.js runs every caller the way the app reaches it, before and
+# after; the outputs must match.
+COPY --chmod=644 major-swap-check.js /tmp/major-swap-check.js
+RUN set -eux; \
+    cd /opt/xormon-ng/server-nest; \
+    # the app must still call tar only in confporter.js, and only as above
+    test "$(grep -rl 'require("tar")' dist | tr '\n' ' ')" = "dist/service/confporter/confporter.js "; \
+    test "$(grep -oE 'tar\.[a-zA-Z]+\(' dist/service/confporter/confporter.js | sort -u | tr '\n' ' ')" = "tar.create( tar.x( "; \
+    node /tmp/major-swap-check.js > /tmp/swap-before.txt; \
+    work="$(mktemp -d)"; \
+    npm install --prefix "$work" "tar@^8.1.5" "glob@^14.0.8" --ignore-scripts --no-audit --no-fund --silent; \
+    nmw="$work/node_modules"; \
+    deps="$(ls "$nmw" | grep -vxE 'tar|glob|\.bin|\.package-lock\.json')"; \
+    echo "npm-major: tar $(node -p 'require("./node_modules/tar/package.json").version') -> $(node -p "require('$nmw/tar/package.json').version")"; \
+    rm -rf node_modules/tar; \
+    cp -a "$nmw/tar" node_modules/tar; \
+    for d in node_modules/archiver-utils/node_modules node_modules/zip-stream/node_modules; do \
+        echo "npm-major: $d/glob $(node -p "require('./$d/glob/package.json').version") -> $(node -p "require('$nmw/glob/package.json').version")"; \
+        rm -rf "$d/glob"; \
+        cp -a "$nmw/glob" "$d/glob"; \
+        mkdir "$d/glob/node_modules"; \
+        for dep in $deps; do cp -a "$nmw/$dep" "$d/glob/node_modules/"; done; \
+    done; \
+    r=node_modules/fstream/node_modules/rimraf/rimraf.js; \
+    test "$(node -p "require('./node_modules/fstream/node_modules/rimraf/package.json').version")" = 2.7.1; \
+    sed -i 's/^  if (options.glob === false) {$/  if (options.disableGlob === undefined) options.disableGlob = true\n  if (options.glob === false) {/' "$r"; \
+    test "$(grep -c 'options.disableGlob === undefined' "$r")" -eq 1; \
+    rm -rf node_modules/fstream/node_modules/glob node_modules/fstream/node_modules/minimatch \
+           node_modules/fstream/node_modules/brace-expansion; \
+    echo "npm-major: fstream rimraf without glob"; \
+    node /tmp/major-swap-check.js > /tmp/swap-after.txt; \
+    cmp /tmp/swap-before.txt /tmp/swap-after.txt; \
+    rm -rf "$work" /root/.npm /tmp/swap-before.txt /tmp/swap-after.txt /tmp/major-swap-check.js
+
 # Patch vulnerable runtime npm packages. The upgrade list is generated at build
 # time by "bun audit" instead of being maintained by hand, so new advisories are
 # picked up on rebuild without editing this file.

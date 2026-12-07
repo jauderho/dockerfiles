@@ -92,6 +92,15 @@ require recompiling upstream:
   The build checks that typeorm's entity, subscriber and migration globs find the
   same files and classes before and after; startup, all migrations and the web UI
   were also checked against a TimescaleDB to behave the same as before.
+- **tar 8 and glob 7 → 14 (exceljs)** — the app's own `tar` (7.x, used only by
+  config export/import) moves to 8, which has the fixes for its recent advisories.
+  The `glob` 7 copies under `archiver-utils` (reached through exceljs →
+  archiver/zip-stream) move to 14; they only call `glob.sync`. fstream's
+  `rimraf` 2 is only given literal paths, so it is set to skip globbing and its
+  glob 7 is removed. The build runs a before/after check of confporter's tar
+  calls, an exceljs write/read, archiver-utils file expansion and rimraf, and
+  fails unless the output is identical; a config export → import through the
+  API was also checked against the old image.
 - **No Node.js or npm** — bun runs the app, so the Node.js binary and npm (with
   the `tar`, `undici`, `ip-address`, `minimatch` and `glob` copies it bundles,
   which trail their fixes) are not in the image. Node.js and npm are used only in

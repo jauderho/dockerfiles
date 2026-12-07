@@ -61,7 +61,7 @@ docker build --build-arg BUILD_VERSION=<ver> -t xormon-ng:test xormon-ng
 
 The build checks itself and fails on a bad change. It looks for:
 - `npm-patch:` and `npm-major:` lines, which show each version change.
-- The glob `cmp` check.
+- The glob `cmp` check, and the tar/glob major-swap `cmp` check (`major-swap-check.js`, run before and after the swap).
 - Unusable bun audit JSON.
 - The runtime stage's bun self-check: the shims, `npm run`, and the cluster "online" behaviour.
 
@@ -73,7 +73,8 @@ For any change beyond a same-major upgrade, also run a runtime test. Run it agai
 4. Compare the error lines in `docker logs` for the two images. They must match, allowing for the bun differences above.
 5. Check that `node dist/process-manager/cli.js status` lists the same services as running in both: 2 backend, 4 metrics-server, the Go `linux-router`, `linux-service`, `xormon-agent` and `otel-exporter`, the Perl `linux` service, and the Python analyzer.
 6. Compare every parameterless GET route as the seeded `xormon` user (password `xormon`). The status codes and JSON shapes must match.
-7. Run Grype on both images (`docker run anchore/grype <image>`) to count the vulnerabilities fixed and added.
+7. If the change touches `tar`, exceljs or anything confporter uses, round-trip a config export → import through the API (`POST /api/confporter/v1/export`, upload to `/api/confporter/v1/import`, then the `/confimport` socket.io namespace with the session's `wsToken`). The image has no `gpg`, which confporter needs, so install `gnupg` in the test container only.
+8. Run Grype on both images (`docker run anchore/grype <image>`) to count the vulnerabilities fixed and added.
 
 ## Code scanning
 
