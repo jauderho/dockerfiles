@@ -1,7 +1,7 @@
 # dockerfiles
 
 [![License](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/jauderho/dockerfiles/badge)](https://securityscorecards.dev/viewer/?uri=github.com/jauderho/dockerfiles) [![Downloads](https://img.shields.io/badge/downloads-10.5M-blue)](https://hub.docker.com/u/jauderho)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/jauderho/dockerfiles/badge)](https://securityscorecards.dev/viewer/?uri=github.com/jauderho/dockerfiles) [![Downloads](https://img.shields.io/badge/downloads-10.6M-blue)](https://hub.docker.com/u/jauderho)
 
 This repo contains Dockerfiles for applications that I find useful.
 
