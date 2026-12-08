@@ -82,13 +82,15 @@ require recompiling upstream:
 - **npm packages** — the upgrade list is generated at build time by `bun audit`
   rather than maintained by hand, so new advisories are picked up on rebuild
   without editing the Dockerfile. Each entry is applied as a caret (`^`) range,
-  so npm resolves the newest SemVer-compatible release (patch/minor only, no
-  major bumps). The audit is read-only — it reads `package.json` and
+  so the newest SemVer-compatible release is used (patch/minor only, no major
+  bumps). The audit is read-only — it reads `package.json` and
   `package-lock.json` only, and never reinstalls, so the vendored tree and its
   prebuilt native modules (`canvas`, `cpu-features`, `ssh2`) are left intact.
+  Each upgraded package also gets any new dependency its release needs, and
+  packages nothing uses any more are dropped.
 - **glob major upgrade** — `glob` 10 (under `typeorm`) and 13 (under `rimraf`)
-  move to 14, the only release with the fix for GHSA-3g3m-2fjr-6pw4: an npm
-  override for `typeorm`, and an in-range `rimraf` update (6.1.4+ uses glob 14).
+  move to 14, the only release with the fix for GHSA-3g3m-2fjr-6pw4: glob 14
+  nested under `typeorm`, and an in-range `rimraf` update (6.1.4+ uses glob 14).
   The build checks that typeorm's entity, subscriber and migration globs find the
   same files and classes before and after; startup, all migrations and the web UI
   were also checked against a TimescaleDB to behave the same as before.
@@ -103,8 +105,8 @@ require recompiling upstream:
   API was also checked against the old image.
 - **No Node.js or npm** — bun runs the app, so the Node.js binary and npm (with
   the `tar`, `undici`, `ip-address`, `minimatch` and `glob` copies it bundles,
-  which trail their fixes) are not in the image. Node.js and npm are used only in
-  the build stage, to prune and patch `node_modules`.
+  which trail their fixes) are not in the image. The build does not use them
+  either: bun prunes and patches `node_modules` (`nm-prune.js`, `nm-place.js`).
 - **Go binaries** — `linux-router`, `linux-service`, `agent` and `otel-exporter`
   are rebuilt from the upstream source tarball (`xormon-ng-<ver>-source.tar.gz`)
   in a `GOBUILD` stage on the pinned `golang:1.27.4` image, replacing the

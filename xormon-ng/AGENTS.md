@@ -9,7 +9,9 @@ These notes add to the repository root `AGENTS.md`. Read `Dockerfile` and `READM
 - The source tarball has no generated protobuf code and its `go.sum` files are incomplete. `GOBUILD` runs `protoc` (as `xormon.sh` does) and `go mod tidy`. If upstream adds a Go module or changes how `xormon.sh` builds, change `GOBUILD` to match.
 - `BUILD_VERSION` is set in `.github/workflows/xormon-ng.yml`. `scripts/updateDockerImages.sh` (`resolve_xormon`) updates it by reading `xormon.com/download.php`.
 - The image is amd64 only. It uses Ubuntu (glibc), not Alpine. The prebuilt native modules (`canvas`, `cpu-features`, `ssh2`) need glibc and cannot be rebuilt.
-- The runtime is bun. The image has no Node.js and no npm. The build stage uses Node 24 and npm from `/opt/node` to prune and patch `node_modules`; `/opt/node` is never copied to the runtime stage.
+- The runtime is bun. Neither stage has Node.js or npm. The build stage uses bun from `/opt/bun` (never copied to the runtime stage) to prune and patch `node_modules`:
+  - `nm-prune.js` removes every package the production dependencies do not reach, by Node's resolution rules. It replaces `npm prune --omit=dev` and npm's orphan cleanup, needs no network, and prints each declared dependency it cannot resolve as `missing …`. The build fails on any missing dependency except fstream's rimraf → glob (removed on purpose).
+  - `nm-place.js <spec> <dest>…` installs a registry package into one or more package dirs. It runs `bun add --ignore-scripts` in a scratch dir, copies the package, then nests any dependency the tree does not already satisfy under the new package. It never overwrites an existing package elsewhere in the tree. `--upgrade` is the in-major patch mode: it replaces only older releases of the same major and keeps their nested `node_modules`.
 - The app, `startup.sh` and `xormon.sh` call `node` and `npm run` by name. Shims hand them to bun:
   - `bun-node` becomes `/usr/local/bin/node`. It runs `exec -a node bun`, and answers `-v` itself because bun's node mode has no `-v`. `xormon.sh` checks `node -v`.
   - `bun-npm` becomes `/usr/local/bin/npm`. It supports only `npm run <script>`, and refuses `npm ci` and `npm install`.
@@ -22,13 +24,14 @@ These notes add to the repository root `AGENTS.md`. Read `Dockerfile` and `READM
 ## Rules
 
 - **Never re-resolve or rebuild `node_modules`.** Do not use `npm audit fix`, `bun audit fix`, a plain `npm install`, or `npm ci`. A full install rebuilds `canvas` with node-gyp, and that fails. Use only the patterns in the Dockerfile:
-  - A bun audit dry run gives the in-major list, and each package is swapped in place.
-  - npm `overrides` with `--omit=dev --ignore-scripts --prefer-offline`.
+  - A bun audit dry run gives the in-major list; `nm-place.js --upgrade` swaps each one in place.
+  - A major swap is `nm-place.js` to the exact package dir, then `nm-prune.js`.
 - Same-major upgrades are automatic. A major upgrade needs:
   1. Proof that the app's calls still work: a build-time check such as the glob before/after `cmp`.
   2. A runtime test (below).
   3. An update to `README.md` ("Security hardening" / "Not fixed").
-- Never install Node.js or npm under `/usr/local` in the build stage. `/usr/local` is copied whole into the runtime image (for DBD::ODBC), so anything installed there ships.
+- Do not rename directories that an earlier build step created (in scripts too: `fs.renameSync`, `mv` of a directory). Docker's overlay storage returns `EXDEV` for them, even within one directory; a bind-mounted local test does not show it. Copy and delete instead.
+- Do not add Node.js or npm back to the build stage. If one is ever needed, never put it under `/usr/local`: that is copied whole into the runtime image (for DBD::ODBC), so anything installed there ships.
 - Do not bring Node.js back to the runtime to fix one feature. Check the bun differences below first.
 
 ## Known blockers (do not retry without new facts)
@@ -61,6 +64,7 @@ docker build --build-arg BUILD_VERSION=<ver> -t xormon-ng:test xormon-ng
 
 The build checks itself and fails on a bad change. It looks for:
 - `npm-patch:` and `npm-major:` lines, which show each version change.
+- The `nm-prune.js` missing-dependency check.
 - The glob `cmp` check, and the tar/glob major-swap `cmp` check (`major-swap-check.js`, run before and after the swap).
 - Unusable bun audit JSON.
 - The runtime stage's bun self-check: the shims, `npm run`, and the cluster "online" behaviour.
