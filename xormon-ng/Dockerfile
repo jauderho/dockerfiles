@@ -117,15 +117,12 @@ RUN curl -fsSL --proto "=https" --proto-redir "=https" "${DBD_ODBC_URL}" -o /tmp
     && cpanm --notest /tmp/dbd-odbc.tar.gz \
     && rm -rf /tmp/dbd-odbc.tar.gz /root/.cpanm /usr/local/man /usr/local/lib/*/perl/*/perllocal.pod
 
-# bun does all the node_modules work below; there is no Node.js or npm in this
-# image at all. It sits in /opt/bun, not /usr/local: the runtime stage copies
-# /usr/local (DBD::ODBC above) wholesale and takes its own copy of bun.
-# nm-prune.js and nm-place.js stand in for "npm prune" and "npm install"; see
-# the comments at the top of each.
+# bun does all the node_modules work below; neither stage has Node.js or npm.
+# It sits in /opt/bun, not /usr/local: the runtime stage copies /usr/local
+# (DBD::ODBC above) wholesale and takes its own copy of bun.
 COPY --from=bun /usr/local/bin/bun /opt/bun/bin/bun
-COPY --chmod=644 nm-prune.js nm-place.js major-swap-check.js /opt/bun/lib/
+COPY --chmod=644 nm.js major-swap-check.js /opt/bun/lib/
 ENV PATH=/opt/bun/bin:$PATH
-RUN bun --version
 
 # XorMon NG application tarball (content sits at archive root, no version dir)
 ADD https://xormon.com/download-static/xormon-ng/xormon-ng-${BUILD_VERSION}.tar.gz /tmp/xormon-ng.tar.gz
@@ -181,158 +178,56 @@ RUN set -eux; \
         test -x "microservices/$b"; \
     done
 
-# Drop anything the production dependencies do not reach (devDependencies
-# such as typescript, jest, eslint, @nestjs/cli, if a release ships them).
-# nm-prune.js walks the tree from package.json with Node's resolution rules, so
-# it needs no registry access. Every declared dependency must resolve.
+# node_modules: majors, bun audit patches, prune, all with nm.js (see its header).
+# Majors the in-major audit policy does not make:
+# - glob 10 (typeorm) and 13 (rimraf) -> 14 (GHSA-3g3m-2fjr-6pw4, fixed only in
+#   14). typeorm calls glob.sync() only, which 14 keeps; rimraf uses glob 14
+#   itself from 6.1.4, so it moves to the newest release in its package.json range.
+# - tar 7 -> 8: most tar advisories against 7.5.22 are fixed only in 8. The app
+#   calls it only in confporter.js (config export/import): tar.create({gzip,
+#   file, cwd}) and tar.x({file, sync, cwd}). tar 8 ignores "sync" and the app
+#   awaits the call. 7 and 8 read each other's archives.
+# - glob 7.2.3 (CVE-2026-144291, fixed in 14.0.6) under archiver-utils 2 and 3
+#   (exceljs -> archiver, zip-stream), which call only glob.sync(). The third
+#   copy is under fstream's rimraf 2 (exceljs -> unzipper), which needs glob 7's
+#   callback API; fstream only passes it literal paths, so that rimraf gets
+#   globbing off by default and its glob is removed, dependency included.
+# major-swap-check.js runs every caller of these the way the app reaches it;
+# its output must not change. vega/vega-functions stay on 5: vega 6 uses
+# top-level await, so the app's require("vega") fails (see README).
+# Then bun audit's in-major fixes (policy unchanged from the hand-maintained
+# list it replaced; majors it skips are tracked in README). Finally every
+# declared dependency must resolve, and anything unreachable (devDependencies,
+# what replaced versions needed) goes.
 RUN set -eux; \
     cd /opt/xormon-ng/server-nest; \
-    bun /opt/bun/lib/nm-prune.js > /tmp/prune.txt; \
-    cat /tmp/prune.txt; \
-    test -z "$(grep '^missing ' /tmp/prune.txt || :)"; \
-    rm /tmp/prune.txt; \
-    # package-lock.json is kept for now: the patch step below feeds it to
-    # "bun audit" and removes it afterwards.
-    # drop docs/changelogs from the remaining runtime packages (keep LICENSE)
-    find node_modules -type f \( -iname '*.md' -o -iname '*.markdown' -o -iname 'CHANGELOG*' \) -delete; \
-    # drop test/example/CI dirs shipped inside packages (never imported at runtime)
-    find node_modules -type d \( -name test -o -name tests -o -name __tests__ \
-       -o -name example -o -name examples -o -name .github -o -name coverage \) \
-       -prune -exec rm -rf {} +
-
-# glob 10/13 -> 14 (GHSA-3g3m-2fjr-6pw4, fixed only in 14), a major upgrade
-# the in-major policy below does not make. typeorm calls glob.sync() only, which
-# 14 keeps; it gets glob 14 nested under it while it still declares an older
-# one. rimraf depends on glob 14 itself from 6.1.4, so it is moved to the newest
-# release in the range package.json gives it. nm-prune.js then drops glob 13
-# and what only it needed.
-# vega/vega-functions stay on 5: vega 6 uses top-level await, so the app's
-# require("vega") throws ERR_REQUIRE_ASYNC_MODULE (see README).
-RUN set -eux; \
-    cd /opt/xormon-ng/server-nest; \
-    # The app's dataSource entity/subscriber/migration globs must find the same
-    # files and classes with the new glob as with the old one.
-    chk=' \
-        const { importClassesFromDirectories: load } = require("./node_modules/typeorm/util/DirectoryExportedClassesLoader"); \
-        const { glob } = require("./node_modules/typeorm/node_modules/glob"); \
-        const d = process.cwd() + "/dist"; \
-        (async () => { for (const p of [d + "/**/**.entity{.ts,.js}", d + "/**/*.subscriber{.ts,.js}", \
-                                        d + "/**/*.migration{.ts,.js}", "dist/entity/**/*.entity.js"]) { \
-            const f = glob.sync(p).sort(), c = await load({ log() {} }, [p]); \
-            if (!f.length) throw new Error("no files for " + p); \
-            console.log(p, f.length, c.length, f.join(",")); } })() \
-            .catch(e => { console.error(e); process.exit(1); });'; \
-    bun -e "$chk" > /tmp/glob-before.txt; \
-    if bun -e 'const g = (require("./node_modules/typeorm/package.json").dependencies || {}).glob; \
-               process.exit(g && Number(g.replace(/^[^0-9]*/, "").split(".")[0]) < 14 ? 0 : 1)'; then \
-        bun /opt/bun/lib/nm-place.js "glob@^14.0.6" node_modules/typeorm/node_modules/glob; \
-    fi; \
-    r="$(bun -p 'require("./package.json").dependencies.rimraf')"; \
-    test "$r" != undefined; \
-    bun /opt/bun/lib/nm-place.js "rimraf@$r" node_modules/rimraf; \
-    bun /opt/bun/lib/nm-prune.js; \
-    echo "npm-major: rimraf $(bun -p 'require("./node_modules/rimraf/package.json").version')"; \
-    echo "npm-major: typeorm glob $(bun -p 'require("./node_modules/typeorm/node_modules/glob/package.json").version')"; \
-    bun -e "$chk" > /tmp/glob-after.txt; \
-    cmp /tmp/glob-before.txt /tmp/glob-after.txt; \
-    rm -rf /tmp/glob-before.txt /tmp/glob-after.txt /root/.bun
-
-# tar 7 -> 8 and glob 7 -> 14, majors the in-major policy below does not make.
-# - tar is the app's own dependency; most tar advisories against 7.5.22 are
-#   fixed only in 8. The app calls it in one file (confporter.js, config
-#   export/import of a user-supplied archive): tar.create({gzip, file, cwd})
-#   and tar.x({file, sync, cwd}). tar 8 dropped "sync"; it is ignored and the
-#   app awaits the call, so the import behaves the same. tar 8 has no
-#   dependencies. Archives move between instances, so 7 and 8 were checked to
-#   read each other's output.
-# - glob 7.2.3 (CVE-2026-144291, fixed in 14.0.6) sits under archiver-utils 2
-#   and 3 (exceljs -> archiver, zip-stream), which call only glob.sync(), kept
-#   by 14; its dependencies are nested under it. The third copy belongs to the
-#   rimraf 2 under fstream (exceljs -> unzipper), which needs glob 7's callback
-#   API; fstream only passes rimraf literal paths it created, so that rimraf
-#   gets globbing off by default and its glob 7 tree is removed.
-# nm-prune.js then drops what only tar 7 and glob 7 needed.
-# major-swap-check.js runs every caller the way the app reaches it, before and
-# after; the outputs must match.
-RUN set -eux; \
-    cd /opt/xormon-ng/server-nest; \
+    nm="bun /opt/bun/lib/nm.js"; \
     # the app must still call tar only in confporter.js, and only as above
     test "$(grep -rl 'require("tar")' dist | tr '\n' ' ')" = "dist/service/confporter/confporter.js "; \
     test "$(grep -oE 'tar\.[a-zA-Z]+\(' dist/service/confporter/confporter.js | sort -u | tr '\n' ' ')" = "tar.create( tar.x( "; \
     bun /opt/bun/lib/major-swap-check.js > /tmp/swap-before.txt; \
-    for p in tar archiver-utils/node_modules/glob zip-stream/node_modules/glob; do \
-        echo "npm-major: node_modules/$p was $(bun -p "require('./node_modules/$p/package.json').version")"; \
-    done; \
-    bun /opt/bun/lib/nm-place.js "tar@^8.1.5" node_modules/tar; \
-    bun /opt/bun/lib/nm-place.js "glob@^14.0.8" \
-        node_modules/archiver-utils/node_modules/glob node_modules/zip-stream/node_modules/glob; \
-    r=node_modules/fstream/node_modules/rimraf/rimraf.js; \
-    test "$(bun -p "require('./node_modules/fstream/node_modules/rimraf/package.json').version")" = 2.7.1; \
-    sed -i 's/^  if (options.glob === false) {$/  if (options.disableGlob === undefined) options.disableGlob = true\n  if (options.glob === false) {/' "$r"; \
-    test "$(grep -c 'options.disableGlob === undefined' "$r")" -eq 1; \
+    $nm place "glob@^14.0.6" node_modules/typeorm/node_modules/glob; \
+    $nm place "rimraf@$(bun -p 'require("./package.json").dependencies.rimraf')" node_modules/rimraf; \
+    $nm place "tar@^8.1.5" node_modules/tar; \
+    $nm place "glob@^14.0.8" node_modules/archiver-utils/node_modules/glob node_modules/zip-stream/node_modules/glob; \
+    r=node_modules/fstream/node_modules/rimraf; \
+    test "$(bun -p "require('./$r/package.json').version")" = 2.7.1; \
+    sed -i 's/^  if (options.glob === false) {$/  if (options.disableGlob === undefined) options.disableGlob = true\n  if (options.glob === false) {/' "$r/rimraf.js"; \
+    test "$(grep -c 'options.disableGlob === undefined' "$r/rimraf.js")" -eq 1; \
     rm -rf node_modules/fstream/node_modules/glob; \
-    echo "npm-major: fstream rimraf without glob"; \
-    bun /opt/bun/lib/nm-prune.js; \
+    bun -e "const f = '$r/package.json', j = require('./' + f); delete j.dependencies.glob; require('fs').writeFileSync(f, JSON.stringify(j, null, 2) + '\\n')"; \
+    $nm prune; \
     bun /opt/bun/lib/major-swap-check.js > /tmp/swap-after.txt; \
     cmp /tmp/swap-before.txt /tmp/swap-after.txt; \
-    rm -rf /root/.bun /tmp/swap-before.txt /tmp/swap-after.txt
-
-# Patch vulnerable runtime npm packages. The upgrade list is generated at build
-# time by "bun audit" instead of being maintained by hand, so new advisories are
-# picked up on rebuild without editing this file.
-#
-# "bun audit fix --dry-run --json" reads package.json + package-lock.json only:
-# it is read-only, writes no files and needs no node_modules, so the vendored
-# tree is never re-resolved. That matters - a real "bun audit fix" (or npm audit
-# fix) would reinstall, and this tarball ships prebuilt native modules (canvas,
-# cpu-features, ssh2) that cannot be rebuilt in this stage; canvas fails node-gyp
-# outright. Hence generate-then-patch rather than letting a package manager
-# rewrite the tree.
-#
-# Policy is unchanged from the hand-maintained list this replaces: apply fixes
-# that stay inside the same major (same major.minor for 0.x), as a caret range so
-# the newest SemVer-compatible release is used. bun also reports fixes it
-# declines because some dependent pins a tighter range ("blocked", e.g.
-# engine.io wanting ws@~8.20.1); those are applied too when they stay within the
-# major, which is what the manual list already did. Fixes needing a major bump are
-# skipped and tracked in README: nodemailer, pm2, uuid 8, vega/vega-functions.
-# The glob and tar majors are made in the steps above.
-#
-# nm-place.js --upgrade replaces every copy of a package that is an older
-# release of the same major, anywhere in node_modules, keeping its nested
-# node_modules, and adds any dependency the new release needs that the tree
-# does not already satisfy. The rest of the tree is untouched. Afterwards every
-# declared dependency must resolve, except the glob that fstream's rimraf no
-# longer uses (see above).
-RUN set -eux; \
-    cd /opt/xormon-ng/server-nest; \
-    # bun exits 1 whenever any advisory is left unfixed, which is the normal
-    # state here (the major-bump exclusions above), so the status is ignored.
-    # The parse below is the real guard: a network failure or a changed output
-    # format yields unusable JSON and fails the build instead of silently
-    # skipping every patch. The "migrated lockfile" notice goes to stderr, so
-    # stdout is clean JSON.
-    bun audit fix --dry-run --json 2>/dev/null > /tmp/audit.json || :; \
-    bun -e 'const a=JSON.parse(require("fs").readFileSync("/tmp/audit.json","utf8"));if(!Array.isArray(a.fixes)||!Array.isArray(a.blocked))throw new Error("unexpected bun audit output");const k=v=>v.startsWith("0.")?v.split(".").slice(0,2).join("."):v.split(".")[0];const s=new Set();for(const f of a.fixes)s.add(f.name+"@^"+f.to);for(const b of a.blocked)if(k(b.from)===k(b.to))s.add(b.name+"@^"+b.to);console.log([...s].sort().join("\n"))' > /tmp/specs.txt; \
-    echo "npm-patch: bun audit proposes $(grep -c . /tmp/specs.txt || true) in-major upgrades"; \
-    for spec in $(cat /tmp/specs.txt); do \
-        name="${spec%@*}"; \
-        dests="$(find node_modules -type d -path "*node_modules/$name")"; \
-        # skip advisories against packages the tree does not have
-        [ -n "$dests" ] || continue; \
-        bun /opt/bun/lib/nm-place.js --upgrade "$spec" $dests; \
-    done; \
-    rm -rf /root/.bun /tmp/audit.json /tmp/specs.txt; \
+    $nm audit; \
     rm -f package-lock.json; \
-    bun /opt/bun/lib/nm-prune.js > /tmp/prune.txt; \
-    cat /tmp/prune.txt; \
-    test "$(grep '^missing ' /tmp/prune.txt || :)" = "missing node_modules/fstream/node_modules/rimraf -> glob"; \
-    rm /tmp/prune.txt; \
-    # re-strip docs/tests that the freshly fetched packages re-introduce
+    $nm prune; \
+    # docs, changelogs and test/example/CI dirs are never used at runtime (LICENSE stays)
     find node_modules -type f \( -iname '*.md' -o -iname '*.markdown' -o -iname 'CHANGELOG*' \) -delete; \
     find node_modules -type d \( -name test -o -name tests -o -name __tests__ \
        -o -name example -o -name examples -o -name .github -o -name coverage \) \
-       -prune -exec rm -rf {} +
+       -prune -exec rm -rf {} +; \
+    rm -rf /root/.bun /tmp/swap-before.txt /tmp/swap-after.txt
 
 # Python venv for the analyzer microservice (prediction / anomaly detection).
 # pip is kept - the analyzer runs `pip freeze` to self-check at runtime.

@@ -1,10 +1,11 @@
-// Build-time check for the tar 7 -> 8 and glob 7 -> 14 swaps (see Dockerfile).
-// Run from server-nest/ before and after the swap; the two outputs must be
+// Build-time check for the tar and glob major swaps (see Dockerfile).
+// Run from server-nest/ before and after the swaps; the two outputs must be
 // identical. It exercises each caller the way the app reaches it:
 //   - confporter's two tar calls (export, then import of that export)
 //   - exceljs write + read, which loads archiver, zip-stream and unzipper
 //     (and through unzipper, fstream and its rimraf)
 //   - archiver-utils file.expand, the only glob caller in both copies
+//   - typeorm's entity/subscriber/migration globs and class loading
 //   - fstream's rimraf on a literal path
 'use strict';
 const fs = require('fs');
@@ -49,6 +50,17 @@ const log = (k, v) => out.push(k + ' ' + JSON.stringify(v));
     log(au + ' neg', file.expand({ cwd: F }, ['*', '!b.txt']).sort());
     log(au + ' isFile', file.expand({ cwd: F, filter: 'isFile' }, ['**']).sort());
     log(au + ' dot', file.expand({ cwd: F, dot: true }, ['*.js']).sort());
+  }
+
+  // typeorm: the dataSource entity/subscriber/migration globs must find the
+  // same files and classes
+  const { importClassesFromDirectories: load } = require(path.join(nm, 'typeorm/util/DirectoryExportedClassesLoader'));
+  const { glob } = require(path.join(nm, 'typeorm/node_modules/glob'));
+  const d = process.cwd() + '/dist';
+  for (const p of [d + '/**/**.entity{.ts,.js}', d + '/**/*.subscriber{.ts,.js}', d + '/**/*.migration{.ts,.js}', 'dist/entity/**/*.entity.js']) {
+    const f = glob.sync(p).sort();
+    if (!f.length) throw new Error('no files for ' + p);
+    log('typeorm ' + p, [f.length, (await load({ log() {} }, [p])).length, f]);
   }
 
   // fstream's rimraf on a literal path it would have created

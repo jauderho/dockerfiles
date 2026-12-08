@@ -106,7 +106,7 @@ require recompiling upstream:
 - **No Node.js or npm** — bun runs the app, so the Node.js binary and npm (with
   the `tar`, `undici`, `ip-address`, `minimatch` and `glob` copies it bundles,
   which trail their fixes) are not in the image. The build does not use them
-  either: bun prunes and patches `node_modules` (`nm-prune.js`, `nm-place.js`).
+  either: bun prunes and patches `node_modules` (`nm.js`).
 - **Go binaries** — `linux-router`, `linux-service`, `agent` and `otel-exporter`
   are rebuilt from the upstream source tarball (`xormon-ng-<ver>-source.tar.gz`)
   in a `GOBUILD` stage on the pinned `golang:1.27.4` image, replacing the
