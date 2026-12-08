@@ -321,6 +321,12 @@ COPY --chmod=755 bun-node /usr/local/bin/node
 COPY --chmod=755 bun-npm /usr/local/bin/npm
 COPY --chmod=644 bun-cluster-online.js /usr/local/lib/bun-cluster-online.js
 ENV BUN_OPTIONS="--preload=/usr/local/lib/bun-cluster-online.js"
+# JavaScriptCore without its optimizing JITs (DFG, FTL) and with a later
+# baseline JIT: startup code runs often enough to get compiled and kept, and
+# that cost ~0.7 GiB over Node at idle. This puts idle memory just under Node's
+# with the same API latency (see AGENTS.md "Known bun differences").
+ENV BUN_JSC_useDFGJIT=false BUN_JSC_useFTLJIT=false \
+    BUN_JSC_thresholdForJITAfterWarmUp=20000 BUN_JSC_thresholdForJITSoon=4000
 
 # Self-check of the shims and of the cluster behaviour the process manager
 # relies on: a forked worker that never loads node:cluster must still come

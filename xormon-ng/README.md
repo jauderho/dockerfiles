@@ -62,7 +62,9 @@ bun was checked against the Node.js image on a TimescaleDB:
 - Report charts (vega and canvas) render the same: the SVG is identical byte for byte.
 
 Known differences:
-- **Memory.** It is about 30% higher.
+- **Memory.** Slightly lower than Node at idle (2.35 against 2.41 GiB). bun's
+  default JIT settings used about 30% more, so the image turns off
+  JavaScriptCore's optimizing JITs; API latency is unchanged.
 - **ssh2 ciphers.** The SSH connection test cannot offer `chacha20-poly1305`, because ssh2's native crypto
   module is built for Node. The other ciphers work.
 - **Version shown.** The Node.js version shown in the UI is bun's compatibility version (v26.x).
