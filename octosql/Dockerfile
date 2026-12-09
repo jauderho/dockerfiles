@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.4-alpine3.24@sha256:b2a94ea4c24f518d5ed866f61f8960a8daf599fe6608eb05d33d881b13cc38fd AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:70b7fd5f2db2c299dae4cf70aacf83a0cd512d83d036d5a4a116a4fc8c62ec55 AS build
 
 WORKDIR /go/src/github.com/cube2222/octosql/
 
