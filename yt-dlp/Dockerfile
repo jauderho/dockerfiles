@@ -3,7 +3,7 @@
 # image's fixable alerts, so the official build is taken from Deno's Alpine
 # image instead: the glibc binary, rpath-patched to a private copy of glibc in
 # /usr/local/lib/glibc that musl programs never load.
-FROM denoland/deno:alpine-2.9.8@sha256:75749604f68aea01d39bead15fd1c86343639e44eb8c58ab051da8a924799d01 AS deno
+FROM denoland/deno:alpine-2.9.9@sha256:745ae2e79e43783b1847e2ab2af42d1ce86ae16ac8c48957ced7c227483b4ff4 AS deno
 
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832 AS build
 
