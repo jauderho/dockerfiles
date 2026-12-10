@@ -19,7 +19,7 @@ FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f1456
 # does not ship the generated protobuf code, so it is generated here the same
 # way xormon.sh does. The binaries are static (CGO off) and built for linux/amd64.
 # ---------------------------------------------------------------------------
-FROM golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5 AS GOBUILD
+FROM golang:1.27.5@sha256:6db9523eb7ed8157357b9730693b4f860d7b087b22b3beda68c31f222a90f3c4 AS GOBUILD
 
 ARG BUILD_VERSION
 ARG DEBIAN_FRONTEND=noninteractive
