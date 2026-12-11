@@ -3,7 +3,6 @@ FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:
 WORKDIR /go/src/github.com/authzed/spicedb/
 
 ARG BUILD_VERSION
-#ARG ARCHIVE_URL=https://github.com/authzed/spicedb/archive/
 ARG ARCHIVE_URL=https://github.com/authzed/spicedb/archive/refs/tags/
 ARG TARGETOS
 ARG TARGETARCH
@@ -24,12 +23,7 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
 FROM scratch
-#FROM alpine:3.14
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"
@@ -45,4 +39,3 @@ COPY --from=build /config /config
 
 ENTRYPOINT ["/usr/local/bin/spicedb"]
 CMD ["help"]
-

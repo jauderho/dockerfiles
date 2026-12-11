@@ -26,19 +26,11 @@ RUN test -n "${BUILD_VERSION}" \
 	&& go get -u golang.org/x/crypto golang.org/x/net github.com/valyala/fasthttp \ 
 	&& GOARM="${TARGETVARIANT#v}" go build -o lmp -v -trimpath -ldflags="-s -w" .
 
-# Validation check
 RUN cp lmp /go/bin/lmp
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 

@@ -23,8 +23,6 @@ RUN test -n "${BUILD_VERSION}" \
 		"${ARCHIVE_URL}${BUILD_VERSION}.tar.gz" -o /tmp/yggdrasil-go.tar.gz \
 	&& tar xzf /tmp/yggdrasil-go.tar.gz --strip 1 -C /go/src/github.com/yggdrasil-network/yggdrasil-go \
 	&& go get -u golang.org/x/tools \
-	#&& go get -u github.com/quic-go/quic-go \
-	#&& go get -u all \
 	&& go mod tidy \
 	&& GOARM="${TARGETVARIANT#v}" go build -o ./yggdrasil -v -trimpath -ldflags="-s -w -X ${PKGSRC}.buildName=yggdrasil -X ${PKGSRC}.buildVersion=${BUILD_VERSION}" ./cmd/yggdrasil \
 	&& GOARM="${TARGETVARIANT#v}" go build -o ./yggdrasilctl -v -trimpath -ldflags="-s -w -X ${PKGSRC}.buildName=yggdrasil -X ${PKGSRC}.buildVersion=${BUILD_VERSION}" ./cmd/yggdrasilctl \
@@ -32,12 +30,7 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
 FROM scratch
-#FROM alpine:3.17.2@sha256:69665d02cb32192e52e07644d76bc6f25abeb5410edc1c7a81a10ba3f0efb90a
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"
@@ -54,4 +47,3 @@ COPY --from=build /go/src/github.com/yggdrasil-network/yggdrasil-go/genkeys /usr
 COPY --from=build /config /config
 
 CMD ["/usr/local/bin/yggdrasil"]
-

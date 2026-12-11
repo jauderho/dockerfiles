@@ -25,8 +25,6 @@ RUN test -n "${BUILD_VERSION}" \
 	&& go clean && go clean -cache && go clean -modcache \
 	&& make clean 
 
-# ----------------------------------------------------------------------------
-
 FROM scratch
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
@@ -38,7 +36,5 @@ LABEL org.opencontainers.image.description="Let's Encrypt client and ACME librar
 
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /go/src/github.com/go-acme/lego-bin /usr/local/bin/lego
-
-#RUN lego --version
 
 ENTRYPOINT [ "/usr/local/bin/lego" ]

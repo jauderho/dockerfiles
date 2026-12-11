@@ -1,9 +1,6 @@
-#FROM alpine:edge@sha256:1a4c2018cfbab67566904e18fde9bf6a5c190605bf7da0e1d181b26746a15188 AS build
-#FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832 AS build
 FROM rust:1.100.1-alpine3.24@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS build
 
 WORKDIR /usr/src/github.com/getzola/zola/
-#COPY Cargo.toml Cargo.toml
 
 ARG BUILD_VERSION
 ARG ARCHIVE_URL=https://github.com/getzola/zola/archive/
@@ -19,20 +16,10 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN mkdir -p -m 1777 /rootfs/tmp
 
-
-# ----------------------------------------------------------------------------
-
 FROM scratch
-#FROM debian:11-slim
-#FROM rust:1.70.0-alpine3.18@sha256:74ad9d14ec89bc4e83bf2a3d007fd981513ee4b44279b40d3a90c001a6ca938c
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"
@@ -47,10 +34,7 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /usr/src/github.com/getzola/zola/target/release/zola /usr/local/bin/zola
 COPY --from=build /config /config
 
-#RUN /usr/local/bin/zola --help
-
 USER 1000
 
 ENTRYPOINT ["/usr/local/bin/zola"]
 CMD ["--help"]
-

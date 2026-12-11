@@ -27,10 +27,6 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
 FROM scratch
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
@@ -49,8 +45,5 @@ COPY --from=build --chown=nobody:nogroup /config /config
 
 EXPOSE 179
 USER nobody
-
-#ENTRYPOINT ["/usr/local/bin/gobgpd"]
-#CMD ["-f", "/config/gobgp.toml"]
 
 CMD ["/usr/local/bin/gobgpd", "-f", "/config/gobgp.toml"]

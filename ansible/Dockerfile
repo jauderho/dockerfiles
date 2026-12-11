@@ -1,5 +1,4 @@
-# uv publishes linux/amd64 and linux/arm64 only. This image ships exactly those
-# two platforms; anything wider needs the release tarball per TARGETARCH.
+# uv publishes linux/amd64 and linux/arm64 only.
 FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 
 FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c AS build
@@ -8,9 +7,7 @@ WORKDIR /ansible
 
 ARG BUILD_VERSION
 ARG DEBIAN_FRONTEND=noninteractive
-# Cap build parallelism for from-source wheels (cryptography, rpds-py, cffi, etc.)
-# to avoid OOM on emulated (QEMU) architectures during concurrent multi-platform builds.
-# ARG (not ENV) so they stay build-time only and don't land in the final image
+# Caps from-source wheel build parallelism to avoid OOM under QEMU.
 ARG CARGO_BUILD_JOBS=2
 ARG MAKEFLAGS=-j2
 
@@ -24,34 +21,18 @@ COPY pyproject.toml uv.lock ./
 
 RUN apt-get update && \
 	apt-get dist-upgrade -y && \
-	# ca-certificates: git verifies TLS with the system trust store, and
-	# --no-install-recommends leaves it out otherwise.
+	# ca-certificates: --no-install-recommends leaves out the trust store git needs.
 	build_pkgs="cargo gcc libssl-dev libkrb5-dev python3-dev ca-certificates git" && \
 	DEBIAN_FRONTEND=${DEBIAN_FRONTEND} apt-get install -y --no-install-recommends python3 ${build_pkgs} && \
-	# --no-install-project: this project only declares dependencies, there is
-	# no package here to build. --frozen installs uv.lock exactly as written.
 	uv sync --frozen --no-install-project --no-dev --python /usr/bin/python3 && \
 	collections=$(/opt/venv/bin/python3 -c 'import ansible_collections;print(ansible_collections.__path__[0])') && \
-	# The ansible metapackage ships ~93 collections whole. Three parts of that
-	# tree are never read when running playbooks or linting (~165MB combined):
-	#   tests/       - only consumed by ansible-test
-	#   changelogs/  - release notes and their fragments
-	#   __pycache__/ - the bulk of it, ~158MB. Modules are shipped to the target
-	#                  by AnsiballZ rather than imported locally, so almost none
-	#                  of this bytecode is ever loaded; what is gets recompiled
-	#                  at no measurable cost (measured: <1% on playbook runtime)
-	# Depth is pinned to <namespace>/<collection>/ so the plugins/test/ trees
-	# that hold Jinja test plugins are left alone.
+	# Collections' tests/, changelogs/ and __pycache__/ (~165MB) are never read at runtime
+	# (AnsiballZ ships modules to targets). The depth keeps plugins/test/ (Jinja tests).
 	find "${collections}" -mindepth 3 -maxdepth 3 -type d \( -name tests -o -name changelogs \) -prune -exec rm -rf {} + && \
 	find "${collections}" -depth -type d -name __pycache__ -exec rm -rf {} + && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
 
-
-# ----------------------------------------------------------------------------
-
-
-# Same digest as the build stage: the venv hardcodes lib/python3.X, so a
-# different Python minor version here would silently break it.
+# Same digest as the build stage: the venv hardcodes the Python minor version.
 FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c
 
 WORKDIR /ansible
@@ -69,10 +50,8 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/ansible"
 LABEL org.opencontainers.image.description="Ansible is a radically simple IT automation platform"
 
-# Runtime install, smoke test and bytecode strip share one layer: running the
-# smoke test after a separate strip would write __pycache__ straight back.
-# libkrb5-3 and libgssapi-krb5-2 are the runtime halves of libkrb5-dev, needed
-# by the pyspnego/requests-kerberos extensions built above.
+# One layer: a later strip would reclaim nothing, and the smoke test would rewrite __pycache__.
+# libkrb5-3/libgssapi-krb5-2: runtime libs for the kerberos extensions built above.
 RUN apt-get update && \
 	apt-get dist-upgrade -y && \
 	runtime_pkgs="python3 ca-certificates openssh-client libkrb5-3 libgssapi-krb5-2" && \

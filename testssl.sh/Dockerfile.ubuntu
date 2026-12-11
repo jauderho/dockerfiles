@@ -26,7 +26,5 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/testssl.sh"
 LABEL org.opencontainers.image.description="testssl.sh is a free command line tool which checks a server on any port for TLS/SSL ciphers"
 
-#USER testssl
-
 ENTRYPOINT ["testssl.sh"]
 CMD ["--help"]

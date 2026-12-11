@@ -20,27 +20,15 @@ RUN test -n "${BUILD_VERSION}" \
 	&& apk add --no-cache curl gcc musl-dev \
 	&& curl --proto "=https" --proto-redir "=https" -L "${ARCHIVE_URL}${BUILD_VERSION}.tar.gz" -o /tmp/dry.tar.gz \
 	&& tar xzf /tmp/dry.tar.gz --strip 1 -C /go/src/github.com/moncho/dry \
-	#&& go get -u github.com/containerd/containerd@v1.6.21 \
-	#&& go get -u github.com/docker/docker@v25.0.6 github.com/docker/cli@v25.0.6 \
-	#&& go get -u github.com/docker/distribution \
-	#&& go get -u golang.org/x/net \
 	&& go get -u golang.org/x/crypto golang.org/x/net \
-	#&& go get -u all \
 	&& GOARM="${TARGETVARIANT#v}" go build -o dry-bin -v -trimpath -ldflags="-s -w" 
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp; \
 	mkdir -p -m 700 /rootfs/root/.config
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 

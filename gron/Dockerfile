@@ -25,12 +25,7 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
 FROM scratch
-#FROM alpine:3.17.2@sha256:69665d02cb32192e52e07644d76bc6f25abeb5410edc1c7a81a10ba3f0efb90a
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"
@@ -45,4 +40,3 @@ COPY --from=build /go/src/github.com/tomnomnom/gron/gron /usr/local/bin/gron
 COPY --from=build /config /config
 
 ENTRYPOINT ["/usr/local/bin/gron"]
-

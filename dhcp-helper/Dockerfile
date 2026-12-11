@@ -14,10 +14,6 @@ LABEL org.opencontainers.image.title="jauderho/dhcp-helper"
 LABEL org.opencontainers.image.description="dhcp-helper is a DHCP and BOOTP relay agent"
 
 EXPOSE 67 67/udp
-# ENV
-# STOPSIGNAL
 HEALTHCHECK NONE
-# USER
 
 ENTRYPOINT ["dhcp-helper", "-n"]
-

@@ -21,13 +21,6 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/docker-bench-security"
 LABEL org.opencontainers.image.description="docker-bench-security automates tests based on the CIS Docker Benchmark"
 
-# EXPOSE 8080
-# ENV
-# STOPSIGNAL
 HEALTHCHECK CMD exit 0
-# USER
-
-#ENTRYPOINT ["/usr/local/bin/docker-bench-security"]
 
 ENTRYPOINT [ "/usr/bin/dumb-init", "/bin/sh", "docker-bench-security.sh" ]
-

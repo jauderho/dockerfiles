@@ -26,17 +26,9 @@ RUN test -n "${BUILD_VERSION}" \
 	&& go get -u golang.org/x/crypto golang.org/x/net github.com/gopacket/gopacket \
 	&& GOARM="${TARGETVARIANT#v}" go build -o fq -v -trimpath -ldflags="-s -w -X main.version=${BUILD_VERSION}" .
 
-# Validation check
 RUN cp fq /go/bin/fq
 
-
-
-# ----------------------------------------------------------------------------
-
-
-
 FROM scratch
-#FROM alpine:3.15.0
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"
@@ -49,4 +41,3 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /go/bin/fq /fq
 
 ENTRYPOINT ["/fq"]
-

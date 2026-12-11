@@ -1,7 +1,6 @@
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832 AS build
 
 ARG BUILD_VERSION
-#ARG GIT_URL=https://github.com/fullhunt/log4j-scan.git
 ARG GIT_URL=https://github.com/jauderho/log4j-scan.git
 
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
@@ -14,23 +13,13 @@ RUN \
 	apk upgrade -a && \
 	build_pkgs="uv build-base libffi-dev openssl-dev python3-dev git" && \
 	apk --no-cache add python3 ${build_pkgs} && \
-	#git clone --depth 1 ${GIT_URL} --branch ${BUILD_VERSION} /opt/log4j-scan && \
 	git clone --depth 1 ${GIT_URL} /opt/log4j-scan && \
-	# Sync from the scanner's own pyproject.toml and uv.lock rather than a copy
-	# of its dependency list kept here. Upstream pins security-patched floors
-	# for the transitive deps, and there is nothing to drift out of step with.
-	# It sets package = false, so uv installs the dependencies only.
 	cd /opt/log4j-scan && \
 	uv sync --frozen --no-dev --python /usr/bin/python3 && \
 	rm -rf /opt/log4j-scan/.git && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
 
-
-# ----------------------------------------------------------------------------
-
-
-# Same digest as the build stage: the venv hardcodes lib/python3.X, so a
-# different Python minor version here would silently break it.
+# Same digest as the build stage: the venv hardcodes the Python minor version.
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
 
 WORKDIR /opt/log4j-scan
@@ -47,10 +36,7 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/log4j-scan"
 LABEL org.opencontainers.image.description="A fully automated, accurate, and extensive scanner for finding vulnerable log4j hosts"
 
-# Runtime install, smoke test and bytecode strip share one layer. A strip in a
-# later layer reclaims nothing - the bytecode still sits in the apk layer - and
-# running the smoke test after the strip would write __pycache__ back.
-# "python" resolves to the venv interpreter, which is what the ENTRYPOINT uses.
+# One layer: a later strip would reclaim nothing, and the smoke test would rewrite __pycache__.
 RUN \
 	apk update && \
 	apk upgrade -a && \

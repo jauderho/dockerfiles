@@ -26,16 +26,9 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -52,7 +45,5 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 
 COPY --from=build /go/src/github.com/asciimoo/wuzz/wuzz /usr/local/bin/wuzz
 COPY --from=build /config /config
-
-#ENTRYPOINT ["/usr/local/bin/wuzz"]
 
 ENTRYPOINT ["/usr/local/bin/wuzz"]

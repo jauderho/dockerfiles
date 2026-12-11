@@ -7,47 +7,13 @@ ARG ARCHIVE_URL=https://github.com/excalidraw/excalidraw/archive/
 ARG GIT_URL=https://github.com/excalidraw/excalidraw.git
 ARG NODE_ENV=production
 
-# The whole build is one layer. Only excalidraw-app/build leaves this stage, so
-# splitting it gained nothing and each extra layer only kept another copy of
-# node_modules in the builder.
-#
-# Lifecycle scripts stay blocked, which is bun's default. Only @parcel/watcher,
-# core-js and protobufjs ask for one, and none is needed to build the app, so no
-# dependency postinstall runs here.
-#
-# "bun audit fix" applies the advisories that can be fixed inside the declared
-# semver ranges. It exits non-zero while any advisory is left that would need a
-# major bump, which is the normal state, so the status is ignored. The build
-# further down is the real guard: a fix that broke the tree fails there.
-#
-# "bun update" after it is not cosmetic. audit fix pins the exact minimum
-# version carrying the patch, and that release is often the least tested one.
-# lodash is the current example: the advisory is patched in 4.18.0, but 4.18.0
-# ships a template.js that calls assignWith() without importing it, so
-# lodash/template throws "assignWith is not defined" on any runtime. 4.18.1
-# fixes it, and every dependent asks for ^4.17.x, so letting the pins float to
-# the newest in-range release stays inside semver and picks that up.
-#
-# cross-env is called by build:app:docker but no workspace package declares it -
-# the name only appears inside the script string. Yarn 1 hoists every transitive
-# binary into the root node_modules/.bin so upstream gets away with it, while
-# bun links binaries only for declared dependencies. Add it explicitly, and do
-# that after the two steps above, because they are what drop the link.
-#
-# sass is added the same way, at the version pnpm-lock.yaml gives vite's
-# optional sass peer. Upstream ships only a pnpm lockfile, and bun's migration of
-# it links that peer to sass 1.51.0, the version packages/excalidraw pins for its
-# own build. The app's vite config asks for sass's "modern-compiler" API, which
-# 1.51 lacks (vite fails with "sass.initAsyncCompiler is not a function"). The
-# lookup fails the build if the lockfile no longer names a sass peer for vite.
-#
-# Build from the workspace root with --cwd. "cd excalidraw-app && bun run"
-# leaves the root node_modules/.bin off PATH, and the script then stops with
-# "cross-env: not found".
-#
-# Delete the source maps last. They are 125 files and ~26MB of the build output,
-# the workbox precache manifest lists none of them, and nothing fetches them
-# unless a browser has devtools open.
+# audit fix exits non-zero while major-only advisories remain; the build is the guard.
+# bun update: audit fix pins the minimum patched release, which can be broken
+# (lodash 4.18.0's template.js); in-range updates pick up the fixed one.
+# cross-env and sass are added after both (they drop the links): bun only links
+# declared binaries, and its pnpm-lock migration gives vite sass 1.51, which lacks
+# the "modern-compiler" API; pnpm's choice for vite's sass peer is used instead.
+# --cwd from the root keeps node_modules/.bin on PATH.
 RUN test -n "${BUILD_VERSION}" \
     && apk update \
     && apk upgrade -a \
@@ -63,11 +29,6 @@ RUN test -n "${BUILD_VERSION}" \
     && bun run --cwd excalidraw-app build:app:docker \
     && find excalidraw-app/build -name '*.map' -delete
 
-
-# ----------------------------------------------------------------------------
-
-
-
 FROM nginx:1.31.10-alpine3.24@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
@@ -77,19 +38,10 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/excalidraw"
 LABEL org.opencontainers.image.description="Excalidraw is a virtual whiteboard for sketching hand-drawn like diagrams."
 
-# apk update leaves its package index in /var/cache/apk (~3MB). Nothing installs
-# packages at runtime, so drop it in the same layer that created it.
 RUN apk update \
     && apk upgrade -a \
     && rm -rf /var/cache/apk/*
 
-#COPY --from=build /opt/node_app/build /usr/share/nginx/html
 COPY --from=build /opt/node_app/excalidraw-app/build /usr/share/nginx/html
 
 HEALTHCHECK CMD wget -q -O /dev/null http://localhost || exit 1
-
-# scratch space
-#	&& bun \
-#	&& bun build:app:docker \
-#	&& bun add cross-env react react-dom \
-#	&& bun --cwd ./excalidraw-app build:app:docker

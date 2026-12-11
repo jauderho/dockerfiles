@@ -1,5 +1,4 @@
 FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:70b7fd5f2db2c299dae4cf70aacf83a0cd512d83d036d5a4a116a4fc8c62ec55 AS build
-#FROM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:70b7fd5f2db2c299dae4cf70aacf83a0cd512d83d036d5a4a116a4fc8c62ec55 AS build
 
 WORKDIR /go/src/github.com/hashicorp/terraform/
 
@@ -23,8 +22,6 @@ RUN test -n "${BUILD_VERSION}" \
 	&& update-ca-certificates \
 	&& curl --proto "=https" --proto-redir "=https" -L "${ARCHIVE_URL}${BUILD_VERSION}.tar.gz" -o /tmp/terraform.tar.gz \
 	&& tar xzf /tmp/terraform.tar.gz --strip 1 -C /go/src/github.com/hashicorp/terraform \
-	#&& go get -u github.com/hashicorp/go-getter github.com/cloudflare/circl google.golang.org/protobuf golang.org/x/net \
-	#&& go get -u go.opentelemetry.io/otel/sdk/trace \
 	&& go mod tidy \
 	&& go get -u golang.org/x/crypto golang.org/x/net \
 	&& go mod tidy \
@@ -32,16 +29,9 @@ RUN test -n "${BUILD_VERSION}" \
 	&& cp terraform /go/bin/terraform \
 	&& go clean && go clean -cache && go clean -modcache 
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -56,7 +46,5 @@ COPY --from=rootfs /rootfs/ /
 
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /go/bin/terraform /usr/local/bin/terraform
-
-#RUN terraform --version
 
 ENTRYPOINT [ "/usr/local/bin/terraform" ]

@@ -1,6 +1,5 @@
 FROM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:70b7fd5f2db2c299dae4cf70aacf83a0cd512d83d036d5a4a116a4fc8c62ec55 AS build
 
-#COPY . /go/src/github.com/jauderho/bl3auto/
 WORKDIR /go/src/github.com/jauderho/bl3auto/
 
 ARG BUILD_VERSION
@@ -19,20 +18,12 @@ RUN test -n "${BUILD_VERSION}" \
 	&& go get -u golang.org/x/net \
 	&& go build -v -trimpath -ldflags="-s -w" ./cmd/bl3auto.go
 
-# Validation check
 RUN ls -l /go/src/github.com/jauderho/bl3auto
 RUN cp bl3auto /go/bin/bl3auto
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -48,14 +39,8 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 
 COPY --from=build /go/src/github.com/jauderho/bl3auto/bl3auto /usr/local/bin/
 
-# EXPOSE
-# scratch has no /etc/passwd, so HOME would default to /; pin it so
-# os.UserConfigDir() resolves to /root/.config, where the codes volume is mounted.
+# scratch has no /etc/passwd: HOME points os.UserConfigDir() at the codes volume.
 ENV HOME=/root
-# STOPSIGNAL
 HEALTHCHECK NONE
-#USER bl3auto
 
 ENTRYPOINT ["/usr/local/bin/bl3auto"]
-
-#CMD ["/usr/local/bin/bl3auto"]

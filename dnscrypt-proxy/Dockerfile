@@ -19,21 +19,15 @@ RUN test -n "${BUILD_VERSION}" \
 	&& apk upgrade -a \
 	&& apk add --no-cache ca-certificates curl git gcc musl-dev \
 	&& update-ca-certificates \
-	#&& git clone --depth 1 ${GIT_URL} --branch ${BUILD_VERSION} /go/src/github.com/DNSCrypt/dnscrypt-proxy \
-	#&& git clone --depth 1 ${GIT_URL} /go/src/github.com/DNSCrypt/dnscrypt-proxy \
-	#&& cd /go/src/github.com/DNSCrypt/dnscrypt-proxy \
 	&& curl -L --proto "=https" --proto-redir "=https" \
 		"${ARCHIVE_URL}${BUILD_VERSION}.tar.gz" -o /tmp/dnscrypt-proxy.tar.gz \
 	&& tar xzf /tmp/dnscrypt-proxy.tar.gz --strip 1 -C /go/src/github.com/DNSCrypt \
-	#&& go get -u all \
 	&& go mod download golang.org/x/sync \
 	&& go get -u golang.org/x/sys golang.org/x/tools \
 	&& go get -u google.golang.org/genproto \
 	&& go get -u golang.org/x/crypto golang.org/x/net \
-	#&& go get -u ./... \
 	&& go mod tidy \
 	&& go mod vendor \
-	#&& go mod tidy \
 	&& GOARM="${TARGETVARIANT#v}" go build -o ./dnscrypt-proxy -v -trimpath -ldflags="-s -w" .
 
 WORKDIR /config
@@ -41,10 +35,6 @@ WORKDIR /config
 RUN cp -a /go/src/github.com/DNSCrypt/dnscrypt-proxy/example-* ./
 
 COPY dnscrypt-proxy.toml ./
-
-
-# ----------------------------------------------------------------------------
-
 
 FROM scratch
 
@@ -63,9 +53,6 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /go/src/github.com/DNSCrypt/dnscrypt-proxy/dnscrypt-proxy /usr/local/bin/
 COPY --from=build --chown=nobody:nogroup /config /config
 
-# EXPOSE
-# ENV
-# STOPSIGNAL
 HEALTHCHECK NONE
 USER nobody
 

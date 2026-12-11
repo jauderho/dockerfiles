@@ -26,10 +26,6 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
 FROM scratch
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
@@ -46,4 +42,3 @@ COPY --from=build /config /config
 
 ENTRYPOINT ["/usr/local/bin/ali"]
 CMD ["--help"]
-

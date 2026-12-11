@@ -17,20 +17,12 @@ RUN test -n "${BUILD_VERSION}" \
 	&& curl --proto "=https" --proto-redir "=https" -L "${ARCHIVE_URL}${BUILD_VERSION}.tar.gz" -o /tmp/coredns.tar.gz \
 	&& tar xzf /tmp/coredns.tar.gz --strip 1 -C /go/src/github.com/coredns/coredns \
 	&& go get -u golang.org/x/crypto golang.org/x/net golang.org/x/mod google.golang.org/grpc google.golang.org/protobuf \
-	#&& go get -u github.com/quic-go/quic-go \
 	&& go mod tidy \
 	&& make \
 	&& cp coredns /go/bin/coredns \
 	&& go clean && go clean -cache && go clean -modcache
 
-# Validation check
 RUN /go/bin/coredns -version
-
-
-
-# ----------------------------------------------------------------------------
-
-
 
 FROM scratch
 
@@ -43,7 +35,5 @@ LABEL org.opencontainers.image.description="CoreDNS is a DNS server"
 
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /go/bin/coredns /usr/local/bin/
-
-#EXPOSE 53/tcp 53/udp
 
 ENTRYPOINT ["/usr/local/bin/coredns"]

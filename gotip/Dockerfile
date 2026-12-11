@@ -1,4 +1,3 @@
-#FROM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:70b7fd5f2db2c299dae4cf70aacf83a0cd512d83d036d5a4a116a4fc8c62ec55 AS build
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832 AS build
 
 ARG BUILD_VERSION
@@ -26,10 +25,7 @@ RUN test -n "${BUILD_VERSION}" \
 	&& rm -rf /root/sdk/gotip/src \
 	&& rm -rf /root/sdk/gotip/.git \
 	&& rm -rf /usr/local/go \
-	# the golang.org/dl/gotip launcher is only needed to run "download" above.
-	# The image runs the SDK toolchain via /usr/local/bin/gotip, so the launcher
-	# is dead weight - and it is built by Alpine's go, so it drags in that
-	# toolchain's stdlib CVEs.
+	# The launcher is only needed for "download" and carries Alpine go's stdlib CVEs.
 	&& rm -rf /root/go \
 	&& rm -rf /var/cache/apk/*
 
@@ -41,5 +37,3 @@ LABEL org.opencontainers.image.documentation="https://github.com/jauderho/docker
 LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/gotip"
 LABEL org.opencontainers.image.description="The latest development version of Go updated nightly"
-
-#CMD ["/usr/local/bin/gotip"]

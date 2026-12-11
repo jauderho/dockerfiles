@@ -27,17 +27,10 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp; \
 	mkdir -p -m 700 /rootfs/root/.config
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -56,4 +49,3 @@ COPY --from=build /go/src/github.com/projectdiscovery/httpx/httpx /usr/local/bin
 COPY --from=build /config /config
 
 ENTRYPOINT ["/usr/local/bin/httpx"]
-#CMD ["-h"]

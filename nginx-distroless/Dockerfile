@@ -1,11 +1,9 @@
 FROM nginx:1.31.10@sha256:a786635fd3c7b9a57ea089ab1c0713e510f3b548b65fe699ce3d59e4a926b37e AS base
-# Refresh the CA bundle to the latest the distro publishes
 RUN apt-get update \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates \
 	&& update-ca-certificates \
 	&& rm -rf /var/lib/apt/lists/*
 
-# https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 ARG TIME_ZONE
 
 RUN mkdir -p /opt/var/cache/nginx && \
@@ -33,7 +31,6 @@ RUN mkdir -p /opt/var/cache/nginx && \
     cp /etc/ssl/certs/ca-certificates.crt /opt/etc/ssl/certs/ca-certificates.crt
 
 FROM gcr.io/distroless/base-debian13@sha256:923cd61432dc06a56a66d41059814c462411d341c2e5aec92f3f281667a6dd69
-#FROM gcr.io/distroless/base-debian12@sha256:fabbf1c0c357a3d42550111351daed089b20a2c954df13ee2fcff60602515e84
 
 COPY --from=base /opt /
 

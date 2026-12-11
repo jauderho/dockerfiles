@@ -27,12 +27,7 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
 FROM scratch
-#FROM alpine:3.14
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"
@@ -48,4 +43,3 @@ COPY --from=build /go/src/github.com/slackhq/nebula/nebula-cert /usr/local/bin/n
 COPY --from=build /config /config
 
 CMD ["/usr/local/bin/nebula"]
-

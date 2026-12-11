@@ -28,14 +28,7 @@ RUN test -n "${BUILD_VERSION}" \
 	&& go mod tidy \
 	&& GOARM="${TARGETVARIANT#v}" go build -v -trimpath -tags xversion,ts_include_cli -ldflags="-s -w -X tailscale.com/version.Short=${BUILD_VERSION}" tailscale.com/cmd/tailscaled 
 
-# Validation check
-#RUN cp tailscale /go/bin/tailscale
 RUN cp tailscaled /go/bin/tailscaled
-#RUN tailscale version
-
-
-# ----------------------------------------------------------------------------
-
 
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
 
@@ -46,7 +39,6 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/tailscale"
 LABEL org.opencontainers.image.description="Tailscale is Wireguard made easy"
 
-#COPY --from=build /go/bin/tailscale /usr/local/bin
 COPY --from=build /go/bin/tailscaled /usr/local/bin
 
 RUN apk update \
@@ -59,4 +51,3 @@ RUN apk update \
 WORKDIR /tailscale
 
 CMD ["tailscaled"]
-

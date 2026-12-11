@@ -6,8 +6,7 @@ ARG BUILD_VERSION
 ARG ARCHIVE_URL=https://github.com/multiprocessio/dsq/archive/
 ARG GIT_URL=https://github.com/multiprocessio/dsq.git
 
-# dsq embeds sqlite through cgo (go-sqlite3 is a stub with CGO_ENABLED=0), so it is
-# built natively per platform and linked statically against musl for scratch.
+# sqlite needs cgo: built per platform, linked statically against musl for scratch.
 ENV CGO_ENABLED=1
 
 RUN test -n "${BUILD_VERSION}" \
@@ -24,16 +23,9 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 

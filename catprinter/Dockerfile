@@ -1,5 +1,4 @@
-# uv publishes linux/amd64 and linux/arm64 only. This image ships exactly those
-# two platforms; anything wider needs the release tarball per TARGETARCH.
+# uv publishes linux/amd64 and linux/arm64 only.
 FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 
 FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c AS build
@@ -18,29 +17,15 @@ COPY pyproject.toml uv.lock ./
 RUN \
 	apt-get update && \
 	apt-get dist-upgrade -y && \
-	# git: the project depends on catprinter straight from a git ref.
-	# curl: fetches print.py, which is copied into the final stage below.
-	# ca-certificates: git and curl verify TLS with the system trust store, and
-	# --no-install-recommends leaves it out otherwise. uv itself does not need
-	# it - it ships its own roots - so only the git and curl steps would fail.
+	# ca-certificates: --no-install-recommends leaves out the trust store git and curl need.
 	build_pkgs="python3-dev ca-certificates git libblas-dev liblapack-dev curl" && \
 	DEBIAN_FRONTEND=${DEBIAN_FRONTEND} apt-get install -y --no-install-recommends python3 ${build_pkgs} && \
-	# --no-install-project: this project only declares dependencies, there is
-	# no package here to build. --frozen installs uv.lock exactly as written,
-	# which already encodes the override-dependencies entry that drops the GUI
-	# opencv-python in favour of opencv-python-headless - so the pip --no-deps
-	# trick is no longer needed.
 	uv sync --frozen --no-install-project --no-dev --python /usr/bin/python3 && \
 	curl -o /usr/local/bin/print.py --proto "=https" --proto-redir "=https" \
 		https://raw.githubusercontent.com/jauderho/catprinter/main/print.py && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
 
-
-# ----------------------------------------------------------------------------
-
-
-# Same digest as the build stage: the venv hardcodes lib/python3.X, so a
-# different Python minor version here would silently break it.
+# Same digest as the build stage: the venv hardcodes the Python minor version.
 FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -57,15 +42,11 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/catprinter"
 LABEL org.opencontainers.image.description="catprinter prints to a portable thermal printer sold on AliExpress for around \$20"
 
-# Runtime install, smoke test and bytecode strip share one layer: running the
-# smoke test after a separate strip would write __pycache__ straight back.
+# One layer: a later strip would reclaim nothing, and the smoke test would rewrite __pycache__.
 RUN \
 	apt-get update && \
 	apt-get dist-upgrade -y && \
-	# libxcb1 is the only X library the headless OpenCV build needs, and it is
-	# tiny. libglx-mesa0 was here for the GUI build's libGL.so.1, which drags in
-	# libllvm21 + mesa-libgallium (~177MB) - and it never actually provided
-	# libGL.so.1, so cv2 could not be imported at all.
+	# libxcb1 is the only X library headless OpenCV needs.
 	runtime_pkgs="python3 bluez libxcb1 ca-certificates" && \
 	DEBIAN_FRONTEND=${DEBIAN_FRONTEND} apt-get install -y --no-install-recommends ${runtime_pkgs} && \
 	python3 -c 'import cv2, numpy, bleak, catprinter; print(cv2.__version__)' && \
@@ -74,8 +55,7 @@ RUN \
 	apt-get autoremove -y --purge && \
 	apt-get autoclean && \
 	rm -rf /var/lib/apt/lists/* && \
-	# udev's hardware database (~22MB) arrives with bluez. bleak reaches BlueZ
-	# over D-Bus and no udevd runs in this image, so nothing reads it.
+	# bluez pulls in udev's hwdb (~22MB); nothing reads it (no udevd, bleak uses D-Bus).
 	rm -rf /usr/lib/udev/hwdb.bin /usr/lib/udev/hwdb.d && \
 	apt-get clean && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf

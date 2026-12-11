@@ -1,14 +1,4 @@
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
-#FROM alpine:edge@sha256:c8420124adc6f31031a88c85f53e1e78f419b1ac46b827fd1d4d0fdae2c7e3aa
-
-# https://nginx.org/en/download.html
-#ENV BUILD_VERSION=1.29.6
-
-# https://www.openssl.org/source
-#ENV OPENSSL_VERSION=3.6.1
-
-# https://www.pcre.org/
-#ENV PCRE_VERSION=10.47
 
 ARG BUILD_VERSION
 ARG OPENSSL_VERSION
@@ -18,12 +8,10 @@ ARG BROTLI_URL=https://github.com/google/ngx_brotli.git
 ARG PATCHES_URL=https://github.com/jauderho/patches.git
 
 RUN \
-  #build_pkgs="build-base linux-headers openssl-dev pcre-dev wget zlib-dev perl-dev lld ccache openssl zlib git" && \
   apk update && \
   apk upgrade -a && \
   build_pkgs="build-base linux-headers openssl-dev wget perl-dev ccache openssl git mold brotli-dev mimalloc2-dev" && \
-  # libgcc: the LTO-built binary links against libgcc_s.so.1, which "apk del
-  # ${build_pkgs}" would otherwise take away with build-base.
+  # libgcc: the LTO build needs libgcc_s.so.1, which "apk del" would remove.
   runtime_pkgs="ca-certificates tzdata brotli-libs mimalloc2 libgcc" && \
   apk --no-cache add ${build_pkgs} ${runtime_pkgs} && \
   update-ca-certificates && \
@@ -42,7 +30,6 @@ RUN \
   NB_PROC=$(grep -c ^processor /proc/cpuinfo) && \
   echo "Patching..." && \
   patch -p1 < /tmp/patches/nginx/nginx__dynamic_tls_records_1.29.2+.patch && \
-  #patch -p1 < /tmp/patches/nginx/nginx_hpack_push_1.25.0.patch && \
   patch -p1 < /tmp/patches/nginx/nginx-1.25.3-reprioritize-chacha-openssl-1.1.1.patch && \
   patch -p1 < /tmp/patches/nginx/nginx-gzip-207-status.patch && \
   ./configure \
@@ -91,9 +78,7 @@ RUN \
     --with-pcre=/tmp/pcre2-${PCRE_VERSION} \
     --with-zlib=/tmp/zlib \
     && \
-  # ccache's compiler shims live in /usr/lib/ccache/bin; pointing PATH at the
-  # parent silently bypassed them. CCACHE_DIR stays under /tmp so the cache is
-  # removed by the rm -rf below instead of shipping in this single-stage image.
+  # ccache shims are in /usr/lib/ccache/bin; CCACHE_DIR under /tmp is removed below.
   PATH="/usr/lib/ccache/bin:${PATH}" CCACHE_DIR=/tmp/ccache make -j ${NB_PROC} && \
   CCACHE_DIR=/tmp/ccache ccache -s && \
   strip objs/nginx && \
@@ -105,8 +90,6 @@ RUN \
   apk del ${build_pkgs} && \
   rm -rf /var/cache/apk/*
 
-#    --with-ld-opt='-Wl,-Bsymbolic-functions -Wl,-z,relro -Wl,--as-needed' \
-
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.documentation="https://github.com/jauderho/dockerfiles"
@@ -117,17 +100,6 @@ LABEL org.opencontainers.image.description="nginx is a web server"
 COPY files/index.html /usr/share/nginx/html/
 COPY files/nginx.conf /etc/nginx/nginx.conf
 
-#VOLUME ["/var/cache/nginx"]
-
 EXPOSE 80 443
 
-#ENTRYPOINT ["nginx"]
 ENTRYPOINT ["nginx", "-g", "daemon off;"]
-
-# Notes
-#
-# Use the following to enable streaming
-#    --with-stream \
-#    --with-stream_ssl_module \
-#    --with-stream_ssl_preread_module \
-#    --with-stream_realip_module \

@@ -6,8 +6,7 @@ ARG BUILD_VERSION
 ARG ARCHIVE_URL=https://github.com/binwiederhier/ntfy/archive/
 
 ENV GO111MODULE=on
-# ntfy keeps its message cache in sqlite (go-sqlite3 is a stub with CGO_ENABLED=0),
-# so it is built with cgo and linked statically against musl for scratch.
+# sqlite needs cgo: linked statically against musl for scratch.
 ENV CGO_ENABLED=1
 
 COPY . .
@@ -31,21 +30,8 @@ RUN test -n "${BUILD_VERSION}" \
 		-tags sqlite_omit_load_extension,osusergo,netgo \
 		-ldflags="-s -w -linkmode external -extldflags '-static' -X main.version=${BUILD_VERSION}" .
 
-# Validation check
-#RUN cp ntfy /go/bin/ntfy
-
-
-
-# ----------------------------------------------------------------------------
-
-
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -59,8 +45,6 @@ LABEL org.opencontainers.image.description="ntfy is a simple HTTP-based pub-sub 
 COPY --from=rootfs /rootfs/ /
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
 
-#COPY --from=build /go/bin/ntfy /ntfy
 COPY --from=build /go/src/github.com/binwiederhier/ntfy/ntfy /usr/local/bin/ntfy
 
 ENTRYPOINT ["/usr/local/bin/ntfy"]
-

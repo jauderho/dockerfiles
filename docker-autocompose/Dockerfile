@@ -14,23 +14,12 @@ RUN \
 	build_pkgs="uv git python3-dev" && \
 	apk --no-cache add python3 ${build_pkgs} && \
 	git clone --depth 1 ${GIT_URL} /tmp/docker-autocompose && \
-	# Sync from the project's own pyproject.toml and uv.lock rather than a copy
-	# of its dependency list kept here. Upstream constrains the transitive deps
-	# to security-patched floors, and there is nothing to drift out of step
-	# with. It is a real package, so uv installs it too and the autocompose
-	# console script lands in the venv. --no-editable matters: the default
-	# editable install only adds a path entry pointing back at this clone,
-	# which the final stage does not carry, leaving the venv unimportable.
+	# --no-editable: an editable install points back at this clone, which the final stage lacks.
 	cd /tmp/docker-autocompose && \
 	uv sync --frozen --no-dev --no-editable --python /usr/bin/python3 && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
 
-
-# ----------------------------------------------------------------------------
-
-
-# Same digest as the build stage: the venv hardcodes lib/python3.X, so a
-# different Python minor version here would silently break it.
+# Same digest as the build stage: the venv hardcodes the Python minor version.
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
 
 COPY --from=build /opt/venv /opt/venv
@@ -44,11 +33,7 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/docker-autocompose"
 LABEL org.opencontainers.image.description="docker-autocompose generates a docker-compose yaml definition from a docker container"
 
-#WORKDIR /work
-
-# Runtime install, smoke test and bytecode strip share one layer. A strip in a
-# later layer reclaims nothing - the bytecode still sits in the apk layer - and
-# running the smoke test after the strip would write __pycache__ back.
+# One layer: a later strip would reclaim nothing, and the smoke test would rewrite __pycache__.
 RUN \
 	apk update && \
 	apk upgrade -a && \

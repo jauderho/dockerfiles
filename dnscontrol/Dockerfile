@@ -21,23 +21,14 @@ RUN test -n "${BUILD_VERSION}" \
 	&& cp dnscontrol /go/bin/dnscontrol \
 	&& go clean && go clean -cache && go clean -modcache 
 
-# Validation check
-# Assert the version ldflag actually landed. The symbol path carries the module
-# major version, so it must be bumped in step with BUILD_VERSION (v5 -> v6 ...).
+# The ldflag symbol path carries the module major version (v5); bump it with BUILD_VERSION.
 RUN dnscontrol version | grep -q "${BUILD_VERSION}"
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	apk add --no-cache tzdata; \
 	mkdir -p -m 1777 /rootfs/tmp; \
 	mkdir -p /rootfs/usr/share && cp -a /usr/share/zoneinfo /rootfs/usr/share/zoneinfo
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -50,7 +41,7 @@ LABEL org.opencontainers.image.description="DNSControl is an opinionated platfor
 
 COPY --from=rootfs /rootfs/ /
 
-# tzdata is a runtime dependency of Go time for some providers (eg TRANSIP)
+# tzdata: some providers (e.g. TRANSIP) need Go time zones.
 
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /go/bin/dnscontrol /usr/local/bin/dnscontrol

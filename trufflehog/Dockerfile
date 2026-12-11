@@ -26,11 +26,6 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
-#FROM scratch
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
@@ -50,4 +45,3 @@ COPY --from=build /go/src/github.com/trufflesecurity/trufflehog/trufflehog /usr/
 COPY --from=build /config /config
 
 ENTRYPOINT ["/usr/local/bin/trufflehog"]
-

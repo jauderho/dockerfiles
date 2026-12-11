@@ -14,17 +14,10 @@ RUN \
 	apk upgrade -a && \
 	build_pkgs="uv python3-dev libxml2-dev libxslt-dev gcc build-base" && \
 	apk --no-cache add python3 ${build_pkgs} && \
-	# --no-install-project: this project only declares dependencies, there is
-	# no package here to build. --frozen installs uv.lock exactly as written.
 	uv sync --frozen --no-install-project --no-dev --python /usr/bin/python3 && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
 
-
-# ----------------------------------------------------------------------------
-
-
-# Same digest as the build stage: the venv hardcodes lib/python3.X, so a
-# different Python minor version here would silently break it.
+# Same digest as the build stage: the venv hardcodes the Python minor version.
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
 
 COPY --from=build /opt/venv /opt/venv
@@ -40,9 +33,7 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/visidata"
 LABEL org.opencontainers.image.description="Visidata is a terminal interface for exploring and arranging tabular data"
 
-# Runtime install, smoke test and bytecode strip share one layer. A strip in a
-# later layer reclaims nothing - the bytecode still sits in the apk layer - and
-# running the smoke test after the strip would write __pycache__ back.
+# One layer: a later strip would reclaim nothing, and the smoke test would rewrite __pycache__.
 RUN \
 	apk update && \
 	apk upgrade -a && \

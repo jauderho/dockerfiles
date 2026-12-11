@@ -3,27 +3,15 @@ FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d5
 ARG BUILD_VERSION
 ARG TARBALL_URL=https://snowball-client.s3.us-west-2.amazonaws.com/latest/snowball-client-linux.tar.gz
 
-# Amazon bundles outdated Java dependencies in the tarball's jarfarm/ that
-# generate the bulk of the image's security alerts. Override the worst
-# offenders with patched releases from Maven Central. The launcher loads the
-# whole jarfarm via a wildcard classpath, so replacing jars in place (keeping
-# Amazon's filenames for Netty, which carries its version in pom.properties)
-# is transparent. Versions are set in .github/workflows/snowball.yml; bump them
-# there as new CVEs land and verify against:
-#   gh api /repos/jauderho/dockerfiles/code-scanning/alerts
+# Patched replacements for jars in jarfarm/ (loaded by wildcard classpath, so in-place
+# swaps work; Netty keeps Amazon's filenames). Versions: .github/workflows/snowball.yml.
 ARG NETTY_VERSION
 ARG BC_VERSION
-# jackson-core, -databind and -annotations are replaced together: databind
-# needs core and annotations of the same major.minor. Annotations releases
-# carry only major.minor (2.21), so their version comes from JACKSON_VERSION.
+# jackson core/databind/annotations move together; annotations uses only major.minor.
 ARG JACKSON_VERSION
 
-# The tarball also bundles a custom OpenJDK build under jre/ that Amazon does
-# not refresh with the quarterly CPUs. Replace it with stock Amazon Corretto,
-# the same lineage, so the JDK CVEs track upstream. Corretto omits the Amazon
-# Corretto Crypto Provider that Amazon's build registers as security.provider.1;
-# nothing in jarfarm/ asks for that provider by name (only netty-handler, which
-# probes for it and falls back), so JCE falls back to SUN/SunJCE.
+# Corretto replaces the bundled, unpatched jre/. It lacks Amazon's ACCP provider;
+# nothing requires it by name (netty-handler probes and falls back).
 ARG JRE_VERSION
 
 RUN test -n "${BUILD_VERSION}" && test -n "${NETTY_VERSION}" && test -n "${BC_VERSION}" \
@@ -63,14 +51,7 @@ RUN test -n "${BUILD_VERSION}" && test -n "${NETTY_VERSION}" && test -n "${BC_VE
 	&& mkdir -p /usr/local/jre \
 	&& tar xzf /tmp/corretto.tar.gz --strip 1 -C /usr/local/jre \
 	&& rm -f /tmp/corretto.tar.gz \
-	# Corretto ships a full JDK; the launcher above only ever runs bin/java.
-	# Drop the parts that exist solely to compile or debug (~147MB):
-	#   jmods/       - module archives, input to jlink/jmod only
-	#   lib/src.zip  - JDK sources, for stepping through in an IDE
-	#   lib/ct.sym   - historical API signatures, for javac --release
-	#   classes_nocoops.jsa - CDS archive for the -UseCompressedOops case, which
-	#                  needs a >32GB heap; classes.jsa stays, so class sharing
-	#                  still applies (java -Xshare:on reports "sharing")
+	# JDK parts only used to compile or debug (~147MB); classes.jsa (CDS) stays.
 	&& rm -rf /usr/local/jre/jmods /usr/local/jre/lib/src.zip /usr/local/jre/lib/ct.sym \
 		/usr/local/jre/lib/server/classes_nocoops.jsa \
 		/usr/local/jre/include /usr/local/jre/man \
@@ -88,11 +69,6 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/snowball"
 LABEL org.opencontainers.image.description="The Snowball Edge Client is used to manage a Snowball device"
 
-# EXPOSE
-# ENV
-# STOPSIGNAL
 HEALTHCHECK NONE
-# USER
 
 CMD ["/usr/local/bin/snowballEdge"]
-

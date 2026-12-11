@@ -21,10 +21,6 @@ RUN test -n "${BUILD_VERSION}" \
 	&& update-ca-certificates \
 	&& curl --proto "=https" --proto-redir "=https" -L "${ARCHIVE_URL}${BUILD_VERSION}.tar.gz" -o /tmp/cloudflared.tar.gz \
 	&& tar xzf /tmp/cloudflared.tar.gz --strip 1 -C /go/src/github.com/cloudflare/cloudflared \
-	#&& go get -u github.com/cloudflare/circl github.com/go-jose/go-jose/v3 google.golang.org/protobuf \
-	#&& go get -u github.com/coredns/coredns \
-	#&& go get -u github.com/quic-go/quic-go \
-	#&& go get -u golang.org/x/crypto golang.org/x/net \
 	&& go get -u github.com/gorilla/websocket \
 	&& go mod tidy \
 	&& go mod vendor \
@@ -32,22 +28,11 @@ RUN test -n "${BUILD_VERSION}" \
 	&& adduser -S cloudflared \
 	&& mkdir /etc/cloudflared
 
-# Validation check
-#RUN cp cloudflared /go/bin/cloudflared
-#RUN setcap CAP_NET_BIND_SERVICE+eip cloudflared
-# Cannot run the binary here: it is built for $TARGETPLATFORM, not the builder.
-#RUN ./cloudflared -v
+# No run check: the binary is built for $TARGETPLATFORM, not the builder.
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -65,10 +50,6 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 
 COPY --from=build /go/src/github.com/cloudflare/cloudflared/cloudflared /usr/local/bin/cloudflared
 
-#RUN setcap CAP_NET_BIND_SERVICE+eip /usr/local/bin/cloudflared
-
-# EXPOSE
-# Default to Cloudflare and Quad9
 ENV DNS1=1.1.1.1
 ENV DNS2=9.9.9.9
 ENV UPSTREAM1=https://${DNS1}/dns-query
@@ -76,9 +57,7 @@ ENV UPSTREAM2=https://${DNS2}/dns-query
 ENV PORT=5454
 ENV ADDRESS=0.0.0.0
 ENV METRICS=127.0.0.1:8888
-# STOPSIGNAL
 HEALTHCHECK NONE
-#HEALTHCHECK --interval=5s --timeout=3s --start-period=5s CMD nslookup -po=${PORT} cloudflare.com 127.0.0.1 || exit 1
 USER cloudflared
 
 ENTRYPOINT ["/usr/local/bin/cloudflared"]

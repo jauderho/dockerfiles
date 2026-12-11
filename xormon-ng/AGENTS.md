@@ -1,6 +1,6 @@
 # xormon-ng: notes for agents
 
-These notes add to the repository root `AGENTS.md`. Read `Dockerfile` and `README.md` before you change anything. The comments in `Dockerfile` explain each step.
+These notes add to the repository root `AGENTS.md`. Read `Dockerfile`, `README.md` and this file before you change anything.
 
 ## Facts
 

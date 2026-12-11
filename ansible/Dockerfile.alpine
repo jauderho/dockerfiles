@@ -14,32 +14,18 @@ COPY pyproject.toml uv.lock ./
 RUN test -n "${BUILD_VERSION}" && \
 	apk update && \
 	apk upgrade -a && \
-	# krb5-dev: pyspnego[kerberos] and requests-kerberos build C extensions
-	# against it. git: uv fetches nothing from git here today, but the lock is
-	# shared with the ubuntu variant which does.
+	# git: the uv.lock shared with the ubuntu variant may need it.
 	build_pkgs="uv cargo build-base libffi-dev openssl-dev python3-dev krb5-dev git" && \
 	apk --no-cache add python3 ${build_pkgs} && \
-	# --no-install-project: this project only declares dependencies, there is
-	# no package here to build. --frozen installs uv.lock exactly as written.
-	# This variant previously pip-installed unpinned ansible/ansible-lint/
-	# pywinrm and ignored requirements.txt entirely, so it now ships the same
-	# locked closure as the ubuntu variant.
 	uv sync --frozen --no-install-project --no-dev --python /usr/bin/python3 && \
 	collections=$(/opt/venv/bin/python3 -c 'import ansible_collections;print(ansible_collections.__path__[0])') && \
-	# tests/ is only read by ansible-test and changelogs/ only holds release
-	# notes; neither is touched when running playbooks or linting.
-	# Depth is pinned to <namespace>/<collection>/ so the plugins/test/ trees
-	# that hold Jinja test plugins are left alone.
+	# Collections' tests/ and changelogs/ are never read at runtime.
+	# The depth keeps plugins/test/ (Jinja tests).
 	find "${collections}" -mindepth 3 -maxdepth 3 -type d \( -name tests -o -name changelogs \) -prune -exec rm -rf {} + && \
 	find "${collections}" -depth -type d -name __pycache__ -exec rm -rf {} + && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
 
-
-# ----------------------------------------------------------------------------
-
-
-# Same digest as the build stage: the venv hardcodes lib/python3.X, so a
-# different Python minor version here would silently break it.
+# Same digest as the build stage: the venv hardcodes the Python minor version.
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
 
 WORKDIR /ansible
@@ -55,11 +41,8 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/ansible"
 LABEL org.opencontainers.image.description="Ansible is a radically simple IT automation platform"
 
-# Runtime install, smoke test and bytecode strip share one layer. A strip in a
-# later layer reclaims nothing - the bytecode still sits in the apk layer - and
-# running the smoke test after the strip would write __pycache__ back.
-# krb5-libs is the runtime half of krb5-dev, needed by the pyspnego and
-# requests-kerberos extensions built above.
+# One layer: a later strip would reclaim nothing, and the smoke test would rewrite __pycache__.
+# krb5-libs: runtime lib for the kerberos extensions built above.
 RUN \
 	apk update && \
 	apk upgrade -a && \

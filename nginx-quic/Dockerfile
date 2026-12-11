@@ -1,4 +1,3 @@
-#FROM nginx AS build
 FROM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:70b7fd5f2db2c299dae4cf70aacf83a0cd512d83d036d5a4a116a4fc8c62ec55 AS build
 
 WORKDIR /src
@@ -50,15 +49,7 @@ RUN apk add --no-cache mercurial perl-dev pcre2-dev zlib-dev libxslt-dev gd-dev 
     strip objs/nginx && \
     make install
 
-
-
-# ----------------------------------------------------------------------------
-
-
-
-#FROM nginx
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
-# Refresh the CA bundle to the latest the distro publishes
 RUN apk add --no-cache --upgrade ca-certificates \
 	&& update-ca-certificates
 
@@ -80,4 +71,3 @@ VOLUME ["/var/cache/nginx"]
 EXPOSE 80 443
 
 ENTRYPOINT ["nginx", "-g", "daemon off;"]
-

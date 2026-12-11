@@ -2,7 +2,6 @@ FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c84374
 
 ARG BUILD_VERSION
 
-#ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 ENV PIP_NO_CACHE_DIR=1
 
 COPY requirements.txt . 
@@ -30,7 +29,4 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/catprinter"
 LABEL org.opencontainers.image.description="catprinter prints to a portable thermal printer sold on AliExpress for around $20"
 
-#WORKDIR /work
-
 ENTRYPOINT ["python3","print.py"]
-

@@ -29,20 +29,12 @@ RUN test -n "${BUILD_VERSION}" \
 	&& GOARM="${TARGETVARIANT#v}" go build -o toxiproxy -v -trimpath -ldflags="-s -w -X github.com/Shopify/toxiproxy/v2.Version=${BUILD_VERSION}" ./cmd/server \
 	&& GOARM="${TARGETVARIANT#v}" go build -o toxiproxy-cli -v -trimpath -ldflags="-s -w" ./cmd/cli 
 
-# Validation check
 RUN cp toxiproxy /go/bin/toxiproxy
 RUN cp toxiproxy-cli /go/bin/toxiproxy-cli
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -59,10 +51,7 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /go/bin/toxiproxy /toxiproxy
 COPY --from=build /go/bin/toxiproxy-cli /toxiproxy-cli
 
-#WORKDIR /toxiproxy
-
 EXPOSE 8474
 
 ENTRYPOINT ["/toxiproxy"]
 CMD ["-host=0.0.0.0"]
-#CMD ["toxiproxy"]

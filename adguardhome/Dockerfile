@@ -21,19 +21,13 @@ RUN test -n "${BUILD_VERSION}" \
 	&& update-ca-certificates \
 	&& git clone --depth 1 ${GIT_URL} --branch ${BUILD_VERSION} /go/src/github.com/adguardteam/adguardhome \
 	&& cd /go/src/github.com/adguardteam/adguardhome \
-	# The web UI is embedded into the binary at compile time via //go:embed build.
-	# A fresh clone ships an empty build/ dir, so fetch the prebuilt frontend and
-	# extract it into build/ before "go build" or the UI renders a blank screen.
+	# The UI is go:embed'ed from build/, which a clone leaves empty: fetch the prebuilt one.
 	&& curl -fsSL --proto "=https" --proto-redir "=https" \
 		"https://github.com/AdguardTeam/AdGuardHome/releases/download/${BUILD_VERSION}/AdGuardHome_frontend.tar.gz" \
 		| tar xzf - -C /go/src/github.com/adguardteam/adguardhome \
 	&& test -f /go/src/github.com/adguardteam/adguardhome/build/static/index.html \
-	# TLS hardening: TLS 1.3 only, and no plain P-256 key exchange. The web UI,
-	# DoH/DoH3, DoT and DoQ all clone the server tls.Config built in
-	# internal/aghtls/defaultmanager.go (two literals), so patching those covers
-	# every listener. A config-only route (override_tls_ciphers) cannot do this:
-	# with MinVersion below 1.3, http2 panics on TLS 1.3-only cipher lists.
-	# Fails the build if upstream moves the target.
+	# TLS 1.3 only, no plain P-256: every listener clones the tls.Config in
+	# internal/aghtls/defaultmanager.go. Fails if upstream moves it.
 	&& f=internal/aghtls/defaultmanager.go \
 	&& test "$(grep -c 'MinVersion: *tls\.VersionTLS12,' "$f")" -eq 2 \
 	&& sed -i 's/MinVersion: *tls\.VersionTLS12,/MinVersion: tls.VersionTLS13, CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.SecP384r1MLKEM1024, tls.SecP256r1MLKEM768, tls.X25519, tls.CurveP384, tls.CurveP521},/' "$f" \
@@ -45,19 +39,12 @@ RUN test -n "${BUILD_VERSION}" \
 	&& cp AdGuardHome /go/bin/AdGuardHome \
 	&& go clean && go clean -cache && go clean -modcache 
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	apk add --no-cache tzdata; \
 	mkdir -p -m 1777 /rootfs/tmp; \
 	mkdir -p /rootfs/opt/adguardhome/conf /rootfs/opt/adguardhome/work && chown -R 65534:65534 /rootfs/opt/adguardhome; \
 	mkdir -p /rootfs/usr/share && cp -a /usr/share/zoneinfo /rootfs/usr/share/zoneinfo
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -73,20 +60,8 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 
 ARG BUILD_VERSION
 
-
-#COPY --chown=65534:65534 --from=build /go/src/github.com/adguardteam/adguardhome/AdGuardHome /opt/adguardhome/AdGuardHome
 COPY --chown=65534:65534 --from=build /go/bin/AdGuardHome /opt/adguardhome/AdGuardHome
 
-
-# 53     : TCP, UDP : DNS
-# 67     :      UDP : DHCP (server)
-# 68     :      UDP : DHCP (client)
-# 80     : TCP      : HTTP (main)
-# 443    : TCP, UDP : HTTPS, DNS-over-HTTPS (incl. HTTP/3), DNSCrypt (main)
-# 853    : TCP, UDP : DNS-over-TLS, DNS-over-QUIC
-# 3000   : TCP, UDP : HTTP(S) (alt, incl. HTTP/3)
-# 5443   : TCP, UDP : DNSCrypt (alt)
-# 6060   : TCP      : HTTP (pprof)
 EXPOSE 53/tcp 53/udp 67/udp 68/udp 80/tcp 443/tcp 443/udp 853/tcp\
 	853/udp 3000/tcp 3000/udp 5443/tcp 5443/udp 6060/tcp
 

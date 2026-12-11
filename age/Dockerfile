@@ -28,10 +28,6 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
 FROM scratch
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
@@ -47,10 +43,6 @@ COPY --from=build /go/src/github.com/FiloSottile/age/age /usr/local/bin/age
 COPY --from=build /go/src/github.com/FiloSottile/age/age-keygen /usr/local/bin/age-keygen
 COPY --from=build /config /config
 
-# EXPOSE
-# ENV
-# STOPSIGNAL
 HEALTHCHECK NONE
-# USER
 
 CMD ["/usr/local/bin/age"]

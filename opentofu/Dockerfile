@@ -1,9 +1,6 @@
-# Pinned to 1.26.5-alpine3.24: Go 1.26.6 has an internal compiler error (ICE) on
-# linux/arm64 in internal/tofu/evaluate.go ("can't find source for ..." in
-# (*evaluationStateData).GetResource). Do not bump to 1.26.6 until this is fixed
-# upstream; revisit when Go 1.26.7 ships.
+# Pinned to Go 1.26.5: 1.26.6 hits a compiler error on linux/arm64 (evaluate.go).
+# Revisit with Go 1.26.7.
 FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:70b7fd5f2db2c299dae4cf70aacf83a0cd512d83d036d5a4a116a4fc8c62ec55 AS build
-#FROM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:70b7fd5f2db2c299dae4cf70aacf83a0cd512d83d036d5a4a116a4fc8c62ec55 AS build
 
 WORKDIR /go/src/github.com/opentofu/opentofu
 
@@ -12,17 +9,10 @@ ARG ARCHIVE_URL=https://github.com/opentofu/opentofu/archive/
 ARG GIT_URL=https://github.com/opentofu/opentofu.git
 
 ENV GO111MODULE=on
-# Upstream builds all release artifacts with CGO_ENABLED=0 (see .goreleaser.yaml
-# and scripts/build.sh), so this matches the official binaries and yields a
-# fully static tofu with no libc dependency and no C toolchain in the build.
 ENV CGO_ENABLED=0
 
-# Build tools (stringer, go generate, protobuf-compile) run on the build
-# platform; only the final go build targets the image platform.
 ARG TARGETOS
 ARG TARGETARCH
-
-#COPY . .
 
 RUN test -n "${BUILD_VERSION}" \
 	&& apk update \
@@ -30,15 +20,8 @@ RUN test -n "${BUILD_VERSION}" \
 	&& apk add --no-cache ca-certificates curl git \
 	&& update-ca-certificates \
 	&& git clone --depth 1 ${GIT_URL} --branch ${BUILD_VERSION} . \
-	#&& git clone --depth 1 ${GIT_URL} --branch ${BUILD_VERSION} /go/src/github.com/opentofu/opentofu \
-	#&& git clone --depth 1 ${GIT_URL} /go/src/github.com/opentofu/opentofu \
-	#&& cd /go/src/github.com/opentofu/opentofu \
 	&& go install golang.org/x/tools/cmd/stringer@latest \
-	#&& go get -u github.com/hashicorp/go-getter github.com/cloudflare/circl google.golang.org/protobuf golang.org/x/net \
-	#&& go get -u github.com/hashicorp/go-slug \
-	#&& go get -u golang.org/x/crypto golang.org/x/net golang.org/x/tools \
 	&& go get -u golang.org/x/crypto golang.org/x/net golang.org/x/tools golang.org/x/mod google.golang.org/grpc go.opentelemetry.io/otel/sdk go.opentelemetry.io/otel/log go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc go.opentelemetry.io/otel/exporters/stdout/stdoutlog go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp github.com/aws/aws-sdk-go-v2/service/s3 github.com/Azure/go-ntlmssp \
-	#&& go get -u ./... \
 	&& go mod tidy \
 	&& go generate ./... \
 	&& go run ./tools/protobuf-compile . \
@@ -46,16 +29,9 @@ RUN test -n "${BUILD_VERSION}" \
 	&& cp tofu /go/bin/tofu \
 	&& go clean && go clean -cache && go clean -modcache 
 
-
-# ----------------------------------------------------------------------------
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN set -e; \
 	mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -70,7 +46,5 @@ COPY --from=rootfs /rootfs/ /
 
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /go/bin/tofu /usr/local/bin/tofu
-
-#RUN opentofu --version
 
 ENTRYPOINT [ "/usr/local/bin/tofu" ]

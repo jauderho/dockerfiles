@@ -7,11 +7,7 @@ ENV UV_NO_CACHE=1 \
 	UV_LINK_MODE=copy \
 	UV_PYTHON_DOWNLOADS=never
 
-# There is no pyproject.toml or uv.lock here: BUILD_VERSION is the single
-# source of truth for which black ships, so uv installs that exact version
-# straight into the venv. build-base and python3-dev are kept because black
-# publishes mypyc-compiled wheels for the common arches only, so ppc64le and
-# s390x build it from source.
+# build-base/python3-dev: ppc64le and s390x have no black wheels and build from source.
 RUN test -n "${BUILD_VERSION}" && \
 	apk update && \
 	apk upgrade -a && \
@@ -21,12 +17,7 @@ RUN test -n "${BUILD_VERSION}" && \
 	uv pip install --python /opt/venv/bin/python "black==${BUILD_VERSION}" && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
 
-
-# ----------------------------------------------------------------------------
-
-
-# Same digest as the build stage: the venv hardcodes lib/python3.X, so a
-# different Python minor version here would silently break it.
+# Same digest as the build stage: the venv hardcodes the Python minor version.
 FROM ghcr.io/jauderho/alpine:3.25.0@sha256:14466784e577e453e4cfc28999598a6c843745557d0c0557fa8aa8a336dcd832
 
 ARG BUILD_VERSION
@@ -44,9 +35,7 @@ LABEL org.opencontainers.image.description="Black is the uncompromising Python c
 
 WORKDIR /data
 
-# Runtime install, smoke test and bytecode strip share one layer. A strip in a
-# later layer reclaims nothing - the bytecode still sits in the apk layer - and
-# running the smoke test after the strip would write __pycache__ back.
+# One layer: a later strip would reclaim nothing, and the smoke test would rewrite __pycache__.
 RUN \
 	apk update && \
 	apk upgrade -a && \

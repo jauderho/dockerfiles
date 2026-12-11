@@ -1,8 +1,6 @@
-#FROM alpine:3.17.2@sha256:69665d02cb32192e52e07644d76bc6f25abeb5410edc1c7a81a10ba3f0efb90a AS build
 FROM rust:1.100.1-alpine3.24@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS build
 
 WORKDIR /usr/src/github.com/aramperes/onetun/
-#COPY Cargo.toml Cargo.toml
 
 ARG BUILD_VERSION
 ARG ARCHIVE_URL=https://github.com/aramperes/onetun/archive/
@@ -18,16 +16,8 @@ RUN test -n "${BUILD_VERSION}" \
 
 WORKDIR /config
 
-
-# ----------------------------------------------------------------------------
-
-
-# Files the alpine base used to provide (and that scratch lacks)
 FROM build AS rootfs
 RUN mkdir -p -m 1777 /rootfs/tmp
-
-
-# ----------------------------------------------------------------------------
 
 FROM scratch
 
@@ -44,11 +34,7 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /usr/src/github.com/aramperes/onetun/target/release/onetun /usr/local/bin/onetun
 COPY --from=build /config /config
 
-#RUN apk update \
-#	&& apk add --no-cache dumb-init
-
 USER 1000
 
 ENTRYPOINT ["/usr/local/bin/onetun"]
 CMD ["--help"]
-
