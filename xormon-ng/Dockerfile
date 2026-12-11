@@ -5,10 +5,11 @@
 # ---------------------------------------------------------------------------
 # bun - the only JavaScript engine and package tool in either stage. The
 # build stage uses it to prune and patch node_modules (including "bun audit",
-# which generates the npm upgrade list); the runtime stage runs the app on it.
-# Neither stage has Node.js or npm.
+# which generates the npm upgrade list); the runtime stage runs the app on it
+# and compiles the worker processes ahead of time (bun compile --aot, canary
+# only). Neither stage has Node.js or npm.
 # ---------------------------------------------------------------------------
-FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS bun
+FROM oven/bun:canary@sha256:3671441b8980a27a1d443832f97b7200c01f414fe7facb6069386e84a0352205 AS bun
 
 # ---------------------------------------------------------------------------
 # GOBUILD - rebuild the Go binaries (linux-router, linux-service, agent,
@@ -312,21 +313,16 @@ COPY --from=build /usr/local /usr/local
 
 # bun is the only JavaScript runtime. The app, startup.sh and xormon.sh call
 # "node" and "npm run" by name, so small shims hand those to bun (see bun-node
-# and bun-npm). bun-cluster-online.js is preloaded into every bun process to
-# make cluster workers report "online" the way Node does; without it the
-# process manager never starts the microservices. The "--preload=<path>" form is
-# required: with a space, "bun run <script>" stops parsing its arguments.
+# and bun-npm). bun-preload.js is preloaded into every bun process. It makes
+# cluster workers report "online" the way Node does (without it the process
+# manager never starts the microservices), and it runs the worker processes on
+# the AOT executable built below. The "--preload=<path>" form is required: with
+# a space, "bun run <script>" stops parsing its arguments.
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY --chmod=755 bun-node /usr/local/bin/node
 COPY --chmod=755 bun-npm /usr/local/bin/npm
-COPY --chmod=644 bun-cluster-online.js /usr/local/lib/bun-cluster-online.js
-ENV BUN_OPTIONS="--preload=/usr/local/lib/bun-cluster-online.js"
-# JavaScriptCore without its optimizing JITs (DFG, FTL) and with a later
-# baseline JIT: startup code runs often enough to get compiled and kept, and
-# that cost ~0.7 GiB over Node at idle. This puts idle memory just under Node's
-# with the same API latency (see AGENTS.md "Known bun differences").
-ENV BUN_JSC_useDFGJIT=false BUN_JSC_useFTLJIT=false \
-    BUN_JSC_thresholdForJITAfterWarmUp=20000 BUN_JSC_thresholdForJITSoon=4000
+COPY --chmod=644 bun-preload.js /usr/local/lib/bun-preload.js
+ENV BUN_OPTIONS="--preload=/usr/local/lib/bun-preload.js"
 
 # Self-check of the shims and of the cluster behaviour the process manager
 # relies on: a forked worker that never loads node:cluster must still come
@@ -361,6 +357,45 @@ EXPOSE 8443 8162
 
 # pruned application (incl. node_modules, dist, perl-modules, mibs, venv)
 COPY --from=build --chown=xormon:xormon /opt/xormon-ng /home/xormon/xormon-ng
+
+# AOT executable for the worker processes (backend, metrics-server and the other
+# dist/*/main.js scripts; see aot-entry.js). Compiled to machine code, they use
+# ~14% less memory and ~40% less CPU than on bun's JIT, at the same API
+# latency (AGENTS.md "Known bun differences"). The process manager, verify.js
+# and the CLI scripts stay on bun. --compile-in-place: modules keep their paths
+# on disk, so the executable is tied to this directory. --aot-allow-code-from-disk:
+# TypeORM requires its entity and migration files by glob at run time.
+# --no-compile-function-source leaves function source out of the executable
+# (-43 MB): fn.toString() gives "[native code]" (the app's dependencies use it
+# only for names, messages and Nest's isPlainObject, which compares against
+# Object's own native source), and a TypeError no longer quotes the expression
+# ("evaluating 'x.y'"); stack traces keep file and line.
+# The check forks a cluster worker and a child_process worker the way the
+# process manager does, and fails the build unless both run the executable,
+# come online and talk to the primary over IPC.
+COPY --chmod=644 aot-entry.js /home/xormon/xormon-ng/server-nest/aot-entry.js
+RUN set -eux; \
+    cd /home/xormon/xormon-ng/server-nest; \
+    BUN_OPTIONS= bun build --compile --aot --compile-in-place --aot-allow-code-from-disk \
+        --no-compile-function-source aot-entry.js --outfile /usr/local/lib/xormon-aot; \
+    cd "$(mktemp -d)"; \
+    printf '%s\n' \
+        'const c = require("cluster"), cp = require("child_process");' \
+        'const d = "/home/xormon/xormon-ng/server-nest/dist/", exe = "/usr/local/lib/xormon-aot";' \
+        'const env = { ...process.env, XORMON_AOT_SELFTEST: "1" }, execArgv = ["--require", d + "process-manager/workerPreload.js"];' \
+        'const fail = (m) => { console.error(m); process.exit(1); };' \
+        'const check = (m, s) => { if (m.execPath !== exe || m.script !== d + s) fail("not routed: " + JSON.stringify(m)); };' \
+        'c.setupPrimary({ exec: d + "main.js", execArgv, silent: true });' \
+        'const w = c.fork(env); let online = false;' \
+        'w.once("online", () => { online = true; });' \
+        'w.once("message", (m) => {' \
+        '  if (!online) fail("aot cluster worker not online"); check(m, "main.js");' \
+        '  cp.fork(d + "tasks-server/main.js", [], { env, execArgv }).once("message", (m) => { check(m, "tasks-server/main.js"); console.log("aot ok"); process.exit(0); });' \
+        '});' \
+        'setTimeout(() => fail("aot workers never answered"), 30000);' \
+        > p.js; \
+    node p.js | grep -qx 'aot ok'; \
+    cd /; rm -rf /tmp/tmp.* /root/.bun
 
 COPY startup.sh /startup.sh
 RUN chmod +x /startup.sh

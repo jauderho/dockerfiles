@@ -62,9 +62,10 @@ bun was checked against the Node.js image on a TimescaleDB:
 - Report charts (vega and canvas) render the same: the SVG is identical byte for byte.
 
 Known differences:
-- **Memory.** Slightly lower than Node at idle (2.35 against 2.41 GiB). bun's
-  default JIT settings used about 30% more, so the image turns off
-  JavaScriptCore's optimizing JITs; API latency is unchanged.
+- **Memory and CPU.** The worker processes are compiled ahead of time to machine
+  code (bun's `compile --aot`, in canary builds only), which brings idle memory
+  15% below Node's (2.03 against 2.41 GiB) and uses about a fifth less startup CPU than Node,
+  at the same API latency. It adds 172 MB to the image.
 - **ssh2 ciphers.** The SSH connection test cannot offer `chacha20-poly1305`, because ssh2's native crypto
   module is built for Node. The other ciphers work.
 - **Version shown.** The Node.js version shown in the UI is bun's compatibility version (v26.x).
