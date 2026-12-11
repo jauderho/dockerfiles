@@ -34,6 +34,13 @@ ARG NODE_ENV=production
 # bun links binaries only for declared dependencies. Add it explicitly, and do
 # that after the two steps above, because they are what drop the link.
 #
+# sass is added the same way, at the version pnpm-lock.yaml gives vite's
+# optional sass peer. Upstream ships only a pnpm lockfile, and bun's migration of
+# it links that peer to sass 1.51.0, the version packages/excalidraw pins for its
+# own build. The app's vite config asks for sass's "modern-compiler" API, which
+# 1.51 lacks (vite fails with "sass.initAsyncCompiler is not a function"). The
+# lookup fails the build if the lockfile no longer names a sass peer for vite.
+#
 # Build from the workspace root with --cwd. "cd excalidraw-app && bun run"
 # leaves the root node_modules/.bin off PATH, and the script then stops with
 # "cross-env: not found".
@@ -50,7 +57,9 @@ RUN test -n "${BUILD_VERSION}" \
     && bun install \
     && (bun audit fix || true) \
     && bun update \
-    && bun add --dev cross-env \
+    && sass=$(grep -m1 -oE 'vite@[0-9.]+\([^ ]*\(sass@[0-9.]+\)' pnpm-lock.yaml | grep -oE 'sass@[0-9.]+') \
+    && test -n "${sass}" \
+    && bun add --dev cross-env "${sass}" \
     && bun run --cwd excalidraw-app build:app:docker \
     && find excalidraw-app/build -name '*.map' -delete
 
