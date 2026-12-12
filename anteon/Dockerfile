@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:70b7fd5f2db2c299dae4cf70aacf83a0cd512d83d036d5a4a116a4fc8c62ec55 AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:919680c95701bc08116f8ed49a0ff6c13ee557161ecf580a8df29cf3eac594ec AS build
 
 WORKDIR /go/src/github.com/getanteon/anteon/
 
