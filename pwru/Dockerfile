@@ -1,6 +1,6 @@
 # Go from the base image (Ubuntu's go1.26.0 has CVE-2026-27140/27143).
 # clang-19 matches pwru's release Makefile.
-FROM golang:1.27.5-trixie@sha256:523e75d7317f946a01ec5c2be132f9b54a7440a23c82cc1c05410652921e8001 AS build
+FROM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS build
 
 WORKDIR /go/src/github.com/cilium/pwru/
 
