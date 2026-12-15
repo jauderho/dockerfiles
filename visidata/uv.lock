@@ -247,16 +247,16 @@ wheels = [
 
 [[package]]
 name = "visidata"
-version = "3.5"
+version = "3.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-dateutil" },
     { name = "standard-mailcap" },
     { name = "windows-curses", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d9/1c/df4179d28dd544646e643e1608cb1dd54ffed6cb00259880e65617452273/visidata-3.5.tar.gz", hash = "sha256:0ed3d90688d5310664a728446afb8e5ff4ef366aa71fb1c75d0002fa1170bd81", size = 13359849, upload-time = "2026-10-28T20:46:39.359Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/29/ca/93a39d30d0df28f47239ce777e030185170f75781dd813ac31f63ad3850c/visidata-3.5.1.tar.gz", hash = "sha256:28bbf2a0af8273a7b073813ddc8d58a6d16a6fb7ada3ca62aba40177e74ff3e8", size = 13357917, upload-time = "2026-12-14T22:30:05.278Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e7/28/aed5a5bae24ad6085a3cf20c596e7789c43f142801b86df65500f0331ef9/visidata-3.5-py3-none-any.whl", hash = "sha256:d7de60b90455f4d689ce2b659efe8e595ed350a65870b1e26f9bd0aa851f2933", size = 13450829, upload-time = "2026-10-28T20:46:28.461Z" },
+    { url = "https://files.pythonhosted.org/packages/c7/c2/827c9c24925ceacee0150009572b3e7976befd2a2deee2c4a95fe5f80bfa/visidata-3.5.1-py3-none-any.whl", hash = "sha256:bafc1bece51c2f32c85b931b297904d31cec061686a75f1e03fee94404b46c3e", size = 13453365, upload-time = "2026-12-14T22:30:02.078Z" },
 ]
 
 [[package]]
