@@ -1,6 +1,6 @@
 
 
-FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine3.24@sha256:92a0af16d2c12d44bcbac29e985153764654e7242a42f3627cb5e03aa0a71a73 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine3.25@sha256:a8f4d13b922b19717549c78adfc6f20e26a1b9d434daa278b4901bc034139eff AS build
 WORKDIR /src
 
 ARG BUILD_VERSION
@@ -21,7 +21,7 @@ RUN test -n "${BUILD_VERSION}" \
 	&& apk del bash git \
 	&& rm -rf /var/cache/apk/*
 
-FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine3.24@sha256:2ed709f1f77e0d3fd033bbf28d8b183ad636e0fe7aae11eb6a58c78b5d5ea11c
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine3.25@sha256:4310fc7b31fa334a0e17891afe977c2f5f6931eb43a81d87d36d7c8a32c6235a
 WORKDIR /app
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
