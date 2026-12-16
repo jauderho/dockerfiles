@@ -1,6 +1,6 @@
 
 
-FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine3.25@sha256:a8f4d13b922b19717549c78adfc6f20e26a1b9d434daa278b4901bc034139eff AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine3.25@sha256:ba7d6452ab5d25ece26febea838d550a0f673f6212c0840f55c6a6c0ba7e23b4 AS build
 WORKDIR /src
 
 ARG BUILD_VERSION
