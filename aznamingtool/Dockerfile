@@ -21,7 +21,7 @@ RUN test -n "${BUILD_VERSION}" \
 	&& apk del bash git \
 	&& rm -rf /var/cache/apk/*
 
-FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine3.25@sha256:4310fc7b31fa334a0e17891afe977c2f5f6931eb43a81d87d36d7c8a32c6235a
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine3.25@sha256:1d496528a0bfc4ac4c0d088f41b67d88897a57376fcf34ba019cfe93251792c5
 WORKDIR /app
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
