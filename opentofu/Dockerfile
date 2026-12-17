@@ -1,6 +1,6 @@
 # Pinned to Go 1.26.5: 1.26.6 hits a compiler error on linux/arm64 (evaluate.go).
 # Revisit with Go 1.26.7.
-FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:919680c95701bc08116f8ed49a0ff6c13ee557161ecf580a8df29cf3eac594ec AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:92206d0fcc78f6a4164e63d2a899bea5505ea241542b22e6b1d36e5b77fc3376 AS build
 
 WORKDIR /go/src/github.com/opentofu/opentofu
 
