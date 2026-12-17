@@ -57,7 +57,7 @@ RUN set -eux; \
     CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
         go build -trimpath -ldflags "-s -w" -o /out/otel-exporter .
 
-FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c AS build
+FROM ubuntu:27.04@sha256:b64697216c22662a1a233b17efe743e2776cc7f2f01dfa708741ecff17e263a1 AS build
 
 ARG BUILD_VERSION
 ARG DEBIAN_FRONTEND=noninteractive
@@ -176,7 +176,7 @@ RUN python3 -m venv /opt/xormon-ng/server-nest/venv \
     && find /opt/xormon-ng/server-nest/venv -type d -name tests -prune -exec rm -rf {} + \
     && find /opt/xormon-ng/server-nest/venv -depth -type d -name '__pycache__' -exec rm -rf {} +
 
-FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c
+FROM ubuntu:27.04@sha256:b64697216c22662a1a233b17efe743e2776cc7f2f01dfa708741ecff17e263a1
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"
