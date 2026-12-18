@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:92206d0fcc78f6a4164e63d2a899bea5505ea241542b22e6b1d36e5b77fc3376 AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:33cd73a0eedd5a9eb793fd4ef175a3fd1db80ea995d79d78d9a6051bdb69380f AS build
 
 WORKDIR /go/src/github.com/rclone/rclone/
 
