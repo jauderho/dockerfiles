@@ -63,7 +63,7 @@ bun was checked against the Node.js image on a TimescaleDB:
 
 Known differences:
 - **Memory and CPU.** The worker processes are compiled ahead of time to machine
-  code (bun's `compile --aot`, in canary builds only), which brings idle memory
+  code (bun's `compile --aot`, new in 1.5), which brings idle memory
   15% below Node's (2.03 against 2.41 GiB) and uses about a fifth less startup CPU than Node,
   at the same API latency. It adds 172 MB to the image.
 - **ssh2 ciphers.** The SSH connection test cannot offer `chacha20-poly1305`, because ssh2's native crypto

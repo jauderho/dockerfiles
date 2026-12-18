@@ -17,7 +17,7 @@ These notes add to the repository root `AGENTS.md`. Read `Dockerfile`, `README.m
   - `bun-node` becomes `/usr/local/bin/node`. It runs `exec -a node bun`, and answers `-v` itself because bun's node mode has no `-v`. `xormon.sh` checks `node -v`.
   - `bun-npm` becomes `/usr/local/bin/npm`. It supports only `npm run <script>`, and refuses `npm ci` and `npm install`.
 - `startup.sh` runs `npm run start:runtime`, which runs `node dist/verify.js` (TypeORM migrations) and then `node dist/process-manager/index.js`. The process manager starts `backend` with `cluster.fork()` and the rest with `child_process`.
-- bun is the canary build (pinned by digest), because `bun compile --aot` is not in a release yet.
+- bun must be 1.5 or later: `bun compile --aot` and its flags are new in 1.5.
 - `bun-preload.js` is preloaded into every bun process through `BUN_OPTIONS`. It does two things:
   - Cluster "online": bun reports a cluster worker "online" only once the worker loads `node:cluster`. The backend does not load it before it waits on the manager, and the manager ignores workers that are not online, so without the preload the backend's IPC times out, it restarts every 30 s, and the microservices never start.
   - AOT routing: the worker scripts (`dist/main.js`, `dist/metrics-server/main.js`, `dist/tasks-server/main.js`, `dist/health-monitor/main.js`, `dist/netflow-collector/main.js`) run on `/usr/local/lib/xormon-aot`, an executable that `bun build --compile --aot --compile-in-place` builds from `aot-entry.js` in the runtime stage. The executable has no bun CLI, so it cannot fork itself, and it refuses `BUN_OPTIONS --preload`. The process manager stays on bun; the preload swaps `process.execPath` around `cluster.fork` and passes `execPath` to `child_process.fork` for those scripts, with `BUN_OPTIONS` empty. Re-exec'ing from a forked bun into the executable loses the IPC channel, so do not route with a wrapper script. A worker script added upstream runs on bun until it is added to both `aot-entry.js` and the preload's list.
@@ -60,11 +60,12 @@ These were measured against the Node image with the runtime test below.
   | Node 24 | 2.41 GiB | 2.50 GiB | 107 s | |
   | bun 1.4.5, default JIT | 3.06 GiB | 3.14 GiB | 132 s | |
   | bun 1.4.5, DFG/FTL off, baseline JIT thresholds 20000/4000 | 2.37 GiB | 2.57 GiB | 125 s | 26 s |
-  | bun canary, same JIT settings | 2.26 GiB | 2.41 GiB | 117 s | 21 s |
-  | bun canary, workers AOT (this image) | 2.03 GiB | 2.16–2.18 GiB | 78–81 s | 13 s |
+  | bun 1.4.6 canary, same JIT settings | 2.26 GiB | 2.41 GiB | 117 s | 21 s |
+  | bun 1.4.6 canary, workers AOT | 2.03 GiB | 2.16–2.18 GiB | 78–81 s | 13 s |
+  | bun 1.5.0, workers AOT (this image; 2026-12-18, fresh database, against 1.99–2.00 / 2.12 GiB for the canary image in the same session) | 2.04–2.11 GiB | 2.19 GiB | | 17 s |
 
   On bun's JIT the extra memory over Node is native, not GC heap (bun's heap is 25–40% *smaller* than V8's): JavaScriptCore compiles startup code (Nest bootstrap, migrations) with its optimizing DFG and FTL JITs and keeps that code and its profiling data. AOT workers have no JIT for compiled code, so the `BUN_JSC_*` JIT settings make no difference with AOT (default, tuned and `useJIT=false` all measured within noise) and the image leaves them at bun's defaults. Without AOT, the tuned settings were the best trade-off; no JIT at all gave 2.07 GiB but about twice the CPU, and mimalloc purge settings and `--smol` changed nothing.
-- Image size: the AOT executable adds 172 MB, and canary bun is 49 MB larger than 1.4.5 (its AOT compiler; it has no symbols to strip). `--no-compile-function-source` saves 43 MB (TypeErrors from compiled code lose the "(evaluating '…')" part; stack traces keep file and line; the route test is unchanged); `--trim` saves nothing (`--aot-allow-code-from-disk` keeps every API). `--obfuscate` and `--minify` would empty or change class names, which Nest and TypeORM use.
+- Image size: the AOT executable adds 172 MB, and bun 1.5 is 52 MB larger than 1.4.5 (its AOT compiler; it has no symbols to strip). `--no-compile-function-source` saves 43 MB (TypeErrors from compiled code lose the "(evaluating '…')" part; stack traces keep file and line; the route test is unchanged); `--trim` saves nothing (`--aot-allow-code-from-disk` keeps every API). `--obfuscate` and `--minify` would empty or change class names, which Nest and TypeORM use.
 - `node -v` reports bun's Node compatibility version (v26.x), and the UI shows that as the Node version.
 - JavaScriptCore words errors differently from V8. For example, "null is not an object (evaluating …)" replaces "Cannot read properties of null".
 - A missing microservice binary shows up as exit code 127, not as an `ENOENT` error event. The restart behaviour is the same.

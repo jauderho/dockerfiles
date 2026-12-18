@@ -1,6 +1,6 @@
 
-# bun: the only JavaScript engine in both stages (canary for compile --aot).
-FROM oven/bun:canary@sha256:73dac692ea1871243b4995c556362fa466c046440b89efe65c870cd83cb35c3e AS bun
+# bun: the only JavaScript engine in both stages (1.5+ for compile --aot).
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS bun
 
 # GOBUILD: rebuild the Go binaries from the source tarball (the prebuilt ones
 # embed an old Go stdlib and x/* modules).
