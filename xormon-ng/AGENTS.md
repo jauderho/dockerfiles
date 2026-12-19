@@ -53,7 +53,7 @@ These were measured against the Node image with the runtime test below.
 - ssh2 cannot offer `chacha20-poly1305@openssh.com`. Every other cipher works, and default negotiation picks `aes128-gcm`. ssh2 is used only by the SSH connection test (`sshTestService`). Two things block chacha20:
   - ssh2's JS fallback needs `createCipheriv('chacha20')`. bun's crypto is BoringSSL, which has no raw ChaCha20 cipher.
   - The native `sshcrypto.node` is built for Node's ABI. Rebuilding it for bun was tried on 2026-12-04 (Node 26 headers, nan 2.30, system OpenSSL 4) and it compiles, but bun cannot load it. bun loads V8 C++ addons only if they self-register from a static constructor; it does not look up `node_register_module_v147`. bun also lacks the `node::Buffer` C++ API (`Data`, `Length`, `HasInstance`) that the module calls for every packet. Do not retry without a bun release that adds these.
-- Memory and CPU (measured under Rosetta, 2026-12-08 to 12-10; absolute numbers may differ on native amd64). Idle memory after 4 min, memory after three passes over all 195 GET routes, CPU seconds for startup + idle and for the passes; every pass took 46–48 s:
+- Memory and CPU (measured under Rosetta, 2026-12-08 to 12-10; absolute numbers may differ on native amd64). Idle memory after 4 min, memory after three passes over all 195 GET routes, CPU seconds for startup + idle and for the passes; every pass took 44–48 s (AOT about 1 s faster than JIT on 1.5.0):
 
   | Setup | Idle | After load | CPU idle | CPU load |
   | --- | --- | --- | --- | --- |
@@ -62,7 +62,9 @@ These were measured against the Node image with the runtime test below.
   | bun 1.4.5, DFG/FTL off, baseline JIT thresholds 20000/4000 | 2.37 GiB | 2.57 GiB | 125 s | 26 s |
   | bun 1.4.6 canary, same JIT settings | 2.26 GiB | 2.41 GiB | 117 s | 21 s |
   | bun 1.4.6 canary, workers AOT | 2.03 GiB | 2.16–2.18 GiB | 78–81 s | 13 s |
-  | bun 1.5.0, workers AOT (this image; 2026-12-18, fresh database, against 1.99–2.00 / 2.12 GiB for the canary image in the same session) | 2.04–2.11 GiB | 2.19 GiB | | 17 s |
+  | bun 1.5.0, default JIT (2026-12-19, fresh database, two runs each) | 2.89 GiB | 3.02–3.04 GiB | 126 s | 20 s |
+  | bun 1.5.0, DFG/FTL off, baseline JIT thresholds 20000/4000 | 2.23–2.25 GiB | 2.38–2.39 GiB | 111–112 s | 19 s |
+  | bun 1.5.0, workers AOT (this image) | 2.05–2.07 GiB | 2.19–2.22 GiB | 77–80 s | 12–14 s |
 
   On bun's JIT the extra memory over Node is native, not GC heap (bun's heap is 25–40% *smaller* than V8's): JavaScriptCore compiles startup code (Nest bootstrap, migrations) with its optimizing DFG and FTL JITs and keeps that code and its profiling data. AOT workers have no JIT for compiled code, so the `BUN_JSC_*` JIT settings make no difference with AOT (default, tuned and `useJIT=false` all measured within noise) and the image leaves them at bun's defaults. Without AOT, the tuned settings were the best trade-off; no JIT at all gave 2.07 GiB but about twice the CPU, and mimalloc purge settings and `--smol` changed nothing.
 - Image size: the AOT executable adds 172 MB, and bun 1.5 is 52 MB larger than 1.4.5 (its AOT compiler; it has no symbols to strip). `--no-compile-function-source` saves 43 MB (TypeErrors from compiled code lose the "(evaluating '…')" part; stack traces keep file and line; the route test is unchanged); `--trim` saves nothing (`--aot-allow-code-from-disk` keeps every API). `--obfuscate` and `--minify` would empty or change class names, which Nest and TypeORM use.
