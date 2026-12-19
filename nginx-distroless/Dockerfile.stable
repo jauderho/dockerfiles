@@ -1,4 +1,4 @@
-FROM nginx:1.30.9@sha256:2ece2c0e9b7e6585b9877609bb3d843d8fd336abc61a05b5b11661e313fdc442 AS base
+FROM nginx:1.30.9@sha256:4ae8e7915c1090d5ee53327d3cad10c255241d02a7762925186176f579159cbf AS base
 RUN apt-get update \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates \
 	&& update-ca-certificates \
