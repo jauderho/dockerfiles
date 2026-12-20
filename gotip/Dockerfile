@@ -5,8 +5,7 @@ ARG BUILD_VERSION
 ENV GO111MODULE=on
 
 RUN test -n "${BUILD_VERSION}" \
-	&& apk update \
-	&& apk upgrade -a \
+	&& apk upgrade --no-cache -a \
 	&& build_pkgs="ca-certificates curl gcc build-base git bash go" \
 	&& apk add --no-cache ${build_pkgs}  \
 	&& update-ca-certificates \

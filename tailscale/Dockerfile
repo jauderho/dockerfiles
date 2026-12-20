@@ -41,8 +41,7 @@ LABEL org.opencontainers.image.description="Tailscale is Wireguard made easy"
 
 COPY --from=build /go/bin/tailscaled /usr/local/bin
 
-RUN apk update \
-	&& apk upgrade -a \
+RUN apk upgrade --no-cache -a \
 	&& apk add --no-cache ca-certificates iptables ip6tables iproute2 \
 	&& update-ca-certificates \
 	&& ln -s /usr/local/bin/tailscaled /usr/local/bin/tailscale \

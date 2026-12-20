@@ -19,8 +19,7 @@ FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a4203
 
 WORKDIR /app
 
-RUN apk update \
-	&& apk upgrade -a \
+RUN apk upgrade --no-cache -a \
 	&& rm -rf /var/cache/apk/*
 
 COPY --from=build /app .

@@ -77,8 +77,7 @@ COPY --from=deno /lib64 /lib64
 ENV PATH="/opt/venv/bin:${PATH}"
 
 RUN set -x \
- && apk update \
- && apk upgrade -a \
+ && apk upgrade --no-cache -a \
  && apk add --no-cache \
         ca-certificates \
         dumb-init \

@@ -15,8 +15,7 @@ ENV VI_IMAGE=1
 
 RUN touch /firstrun
 
-RUN apk update \
-    && apk upgrade -a \
+RUN apk upgrade --no-cache -a \
     && apk add --no-cache \
     bash \
     wget \

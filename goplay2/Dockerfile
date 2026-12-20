@@ -30,15 +30,13 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/goplay2"
 LABEL org.opencontainers.image.description="goplay2 is an opinionated Airplay 2 speaker implementation"
 
-RUN apk update \
-	&& apk upgrade -a
+RUN apk upgrade --no-cache -a
 	
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
 
 COPY --from=build /go/src/github.com/openairplay/goplay2/goplay2 /usr/local/bin/goplay2
 COPY --from=build /config /config
 
-RUN apk update \
-	&& apk add --no-cache fdk-aac-dev
+RUN apk add --no-cache fdk-aac-dev
 
 ENTRYPOINT ["/usr/local/bin/goplay2"]

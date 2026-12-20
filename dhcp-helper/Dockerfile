@@ -2,8 +2,7 @@ FROM ghcr.io/jauderho/alpine:3.25.1@sha256:cbd081903fb00dde86de6395060a2a7b42e5a
 
 ARG BUILD_VERSION
 
-RUN apk update \
-	&& apk upgrade -a \
+RUN apk upgrade --no-cache -a \
     && apk --no-cache add dhcp-helper
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"

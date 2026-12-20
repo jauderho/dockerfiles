@@ -9,8 +9,7 @@ ARG BUILD_VERSION
 # Downloaded manually: armhf has no syslinux package.
 ARG SYSLINUX_PACKAGE="https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/syslinux-6.04_pre1-r15.apk"
 
-RUN apk update \
-	&& apk upgrade -a \
+RUN apk upgrade --no-cache -a \
     && apk add --no-cache tftp-hpa
 
 RUN mkdir /tmp/syslinux && \

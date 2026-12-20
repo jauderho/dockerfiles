@@ -36,8 +36,7 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/rclone"
 LABEL org.opencontainers.image.description="rclone is a cli app to sync files and dirs between cloud providers"
 
-RUN apk update \
-	&& apk upgrade -a \
+RUN apk upgrade --no-cache -a \
 	&& apk --no-cache add ca-certificates fuse tzdata \
 	&& echo "user_allow_other" >> /etc/fuse.conf \
 	&& addgroup -g 1009 rclone \

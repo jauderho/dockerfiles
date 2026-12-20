@@ -35,8 +35,7 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/trufflehog"
 LABEL org.opencontainers.image.description="trufflehog finds leaked credentials"
 
-RUN apk update \
-	&& apk upgrade -a \
+RUN apk upgrade --no-cache -a \
 	&& apk add --no-cache git
 
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
