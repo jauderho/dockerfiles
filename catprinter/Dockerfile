@@ -46,8 +46,9 @@ LABEL org.opencontainers.image.description="catprinter prints to a portable ther
 RUN \
 	apt-get update && \
 	apt-get dist-upgrade -y && \
-	# libxcb1 is the only X library headless OpenCV needs.
-	runtime_pkgs="python3 bluez libxcb1 ca-certificates" && \
+	# libxcb1 is the only X library headless OpenCV needs. No bluez: bleak talks
+	# D-Bus to the host's bluetoothd (the image has no D-Bus daemon to run its own).
+	runtime_pkgs="python3 libxcb1 ca-certificates" && \
 	DEBIAN_FRONTEND=${DEBIAN_FRONTEND} apt-get install -y --no-install-recommends ${runtime_pkgs} && \
 	python3 -c 'import cv2, numpy, bleak, catprinter; print(cv2.__version__)' && \
 	python3 /usr/local/bin/print.py -h > /dev/null && \
@@ -55,8 +56,6 @@ RUN \
 	apt-get autoremove -y --purge && \
 	apt-get autoclean && \
 	rm -rf /var/lib/apt/lists/* && \
-	# bluez pulls in udev's hwdb (~22MB); nothing reads it (no udevd, bleak uses D-Bus).
-	rm -rf /usr/lib/udev/hwdb.bin /usr/lib/udev/hwdb.d && \
 	apt-get clean && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
 
