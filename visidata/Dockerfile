@@ -16,6 +16,9 @@ RUN \
 	apk --no-cache add python3 ${build_pkgs} && \
 	uv sync --frozen --no-install-project --no-dev --python /usr/bin/python3 && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
+# Strip debug symbols from the compiled extensions.
+RUN apk add --no-cache binutils \
+	&& find /opt/venv -type f \( -name '*.so' -o -name '*.so.[0-9]*' \) -exec strip --strip-unneeded {} +
 
 # Same digest as the build stage: the venv hardcodes the Python minor version.
 FROM ghcr.io/jauderho/alpine:3.25.1@sha256:cbd081903fb00dde86de6395060a2a7b42e5afe2a70bc2e5fc9cf4ab8c442ddc

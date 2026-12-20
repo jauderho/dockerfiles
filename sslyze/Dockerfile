@@ -20,6 +20,9 @@ RUN apt-get update && \
 	DEBIAN_FRONTEND=${DEBIAN_FRONTEND} apt-get install -y --no-install-recommends python3 ca-certificates git && \
 	uv sync --frozen --no-install-project --no-dev --python /usr/bin/python3 && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
+# Strip debug symbols from the compiled extensions.
+RUN apt-get update && apt-get install -y --no-install-recommends binutils \
+	&& find /opt/venv -type f \( -name '*.so' -o -name '*.so.[0-9]*' \) -exec strip --strip-unneeded {} +
 
 # Same digest as the build stage: the venv hardcodes the Python minor version.
 FROM ubuntu:27.04@sha256:b64697216c22662a1a233b17efe743e2776cc7f2f01dfa708741ecff17e263a1
