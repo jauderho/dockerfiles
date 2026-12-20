@@ -9,28 +9,27 @@
 if (process.env.NODE_UNIQUE_ID) require('node:cluster');
 
 // 2. AOT workers. The process manager forks each worker script with bun; the
-// scripts compiled into the AOT executable (aot-entry.js) run that instead.
-// The executable has no bun CLI, so it cannot fork itself; the manager stays on
-// bun and only its forks are redirected. cluster.fork takes the program from
-// process.execPath, child_process.fork from its execPath option. The executable
-// refuses BUN_OPTIONS --preload, so routed forks get it empty (aot-entry.js
-// loads node:cluster itself). Any other script still runs on bun.
-const AOT_EXE = '/usr/local/lib/xormon-aot';
+// scripts compiled into the AOT program (aot-entry.js) run from it instead:
+// bun --aot-program-file=<program> must be the first argument, so it goes first
+// in execArgv. The program refuses BUN_OPTIONS --preload, so routed forks get
+// it empty (aot-entry.js loads node:cluster itself). Other scripts run as usual.
+const AOT_PROGRAM = '/usr/local/lib/xormon-aot';
 const AOT_SCRIPT = /\/dist\/(main|metrics-server\/main|tasks-server\/main|health-monitor\/main|netflow-collector\/main)\.js$/;
-if (require('node:fs').existsSync(AOT_EXE)) {
+if (require('node:fs').existsSync(AOT_PROGRAM)) {
   const cluster = require('node:cluster'), cp = require('node:child_process');
+  const aotArg = '--aot-program-file=' + AOT_PROGRAM;
   const clusterFork = cluster.fork;
   cluster.fork = function (...a) {
     if (!AOT_SCRIPT.test(String(cluster.settings.exec))) return clusterFork.apply(this, a);
     a[0] = { ...(a[0] || {}), BUN_OPTIONS: '' };
-    const execPath = process.execPath;
-    process.execPath = AOT_EXE;
-    try { return clusterFork.apply(this, a); } finally { process.execPath = execPath; }
+    const execArgv = cluster.settings.execArgv;
+    cluster.settings.execArgv = [aotArg, ...(execArgv || [])];
+    try { return clusterFork.apply(this, a); } finally { cluster.settings.execArgv = execArgv; }
   };
   const cpFork = cp.fork;
   cp.fork = function (mod, args, opts) {
     if (!Array.isArray(args)) { opts = args; args = []; }
-    if (AOT_SCRIPT.test(String(mod))) opts = { ...opts, execPath: AOT_EXE, env: { ...((opts && opts.env) || process.env), BUN_OPTIONS: '' } };
+    if (AOT_SCRIPT.test(String(mod))) opts = { ...opts, execArgv: [aotArg, ...((opts && opts.execArgv) || process.execArgv)], env: { ...((opts && opts.env) || process.env), BUN_OPTIONS: '' } };
     return cpFork.call(this, mod, args, opts);
   };
 }

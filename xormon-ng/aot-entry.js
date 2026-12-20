@@ -1,9 +1,19 @@
-// Entry point of the AOT executable (/usr/local/lib/xormon-aot). It is built in
-// place in server-nest, so the requires below are compiled in and every other
-// module still loads from its path on disk. bun-preload.js routes the process
-// manager's forks of these scripts here, with the arguments bun would get:
+// Entry point of the AOT program (/usr/local/lib/xormon-aot), which bun runs
+// with --aot-program-file. It is built in place in server-nest, so the requires
+// below are compiled in and every other module still loads from its path on disk.
+// bun-preload.js routes the process manager's forks of these scripts here, with
+// the arguments bun would get:
 // [--require <workerPreload.js>] [--trace-warnings] <script>.
 require('node:cluster'); // bun reports a cluster worker "online" only once it loads node:cluster
+// The backend starts extra metrics-server and tasks-server workers by os.cpus(),
+// which counts the host's cores; count only the CPUs the container may use.
+const os = require('node:os'), hostCpus = os.cpus;
+let cpuLimit = os.availableParallelism(); // cpuset (--cpuset-cpus)
+try {
+  const [quota, period] = require('node:fs').readFileSync('/sys/fs/cgroup/cpu.max', 'utf8').trim().split(' ');
+  if (quota !== 'max') cpuLimit = Math.min(cpuLimit, Math.max(1, Math.ceil(quota / period))); // --cpus
+} catch {}
+os.cpus = () => hostCpus().slice(0, cpuLimit);
 const args = process.argv.slice(2);
 const script = args.find((a) => /\/dist\/.+\.js$/.test(a) && !a.endsWith('/workerPreload.js'));
 if (!script) throw new Error('xormon-aot: no worker script in ' + JSON.stringify(args));

@@ -240,7 +240,7 @@ COPY --from=build /usr/local /usr/local
 
 # The app calls "node" and "npm run": the shims hand them to bun. bun-preload.js
 # makes cluster workers come online as in Node and routes workers to the AOT
-# executable. Use --preload=<path>: with a space, "bun run" stops parsing args.
+# program. Use --preload=<path>: with a space, "bun run" stops parsing args.
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY --chmod=755 bun-node /usr/local/bin/node
 COPY --chmod=755 bun-npm /usr/local/bin/npm
@@ -275,23 +275,25 @@ EXPOSE 8443 8162
 
 COPY --from=build --chown=xormon:xormon /opt/xormon-ng /home/xormon/xormon-ng
 
-# AOT executable for the workers (see aot-entry.js and AGENTS.md); the process
-# manager and CLI scripts stay on bun. --compile-in-place ties it to this path;
-# TypeORM loads entities from disk by glob. --no-compile-function-source saves
-# 43 MB (fn.toString() is "[native code]"). The check fails unless cluster and
-# child_process forks run it, come online and use IPC.
+# AOT program for the workers (see aot-entry.js and AGENTS.md), run by bun
+# --aot-program-file; the process manager and CLI scripts stay on plain bun.
+# --no-compile-runtime leaves bun's runtime out (68 MB). --compile-in-place ties
+# it to this path; TypeORM loads entities from disk by glob.
+# --no-compile-function-source saves 43 MB (fn.toString() is "[native code]").
+# The check fails unless cluster and child_process forks run it, come online
+# and use IPC.
 COPY --chmod=644 aot-entry.js /home/xormon/xormon-ng/server-nest/aot-entry.js
 RUN set -eux; \
     cd /home/xormon/xormon-ng/server-nest; \
-    BUN_OPTIONS= bun build --compile --aot --compile-in-place --aot-allow-code-from-disk \
-        --no-compile-function-source aot-entry.js --outfile /usr/local/lib/xormon-aot; \
+    BUN_OPTIONS= bun build --compile --aot --no-compile-runtime --compile-in-place \
+        --aot-allow-code-from-disk --no-compile-function-source aot-entry.js --outfile /usr/local/lib/xormon-aot; \
     cd "$(mktemp -d)"; \
     printf '%s\n' \
         'const c = require("cluster"), cp = require("child_process");' \
-        'const d = "/home/xormon/xormon-ng/server-nest/dist/", exe = "/usr/local/lib/xormon-aot";' \
+        'const d = "/home/xormon/xormon-ng/server-nest/dist/";' \
         'const env = { ...process.env, XORMON_AOT_SELFTEST: "1" }, execArgv = ["--require", d + "process-manager/workerPreload.js"];' \
         'const fail = (m) => { console.error(m); process.exit(1); };' \
-        'const check = (m, s) => { if (m.execPath !== exe || m.script !== d + s) fail("not routed: " + JSON.stringify(m)); };' \
+        'const check = (m, s) => { if (m.script !== d + s) fail("not routed: " + JSON.stringify(m)); };' \
         'c.setupPrimary({ exec: d + "main.js", execArgv, silent: true });' \
         'const w = c.fork(env); let online = false;' \
         'w.once("online", () => { online = true; });' \

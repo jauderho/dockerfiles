@@ -65,7 +65,7 @@ Known differences:
 - **Memory and CPU.** The worker processes are compiled ahead of time to machine
   code (bun's `compile --aot`, new in 1.5), which brings idle memory
   15% below Node's (2.03 against 2.41 GiB) and uses about a fifth less startup CPU than Node,
-  at the same API latency. It adds 172 MB to the image.
+  at the same API latency. It adds 96 MB to the image.
 - **ssh2 ciphers.** The SSH connection test cannot offer `chacha20-poly1305`, because ssh2's native crypto
   module is built for Node. The other ciphers work.
 - **Version shown.** The Node.js version shown in the UI is bun's compatibility version (v26.x).
