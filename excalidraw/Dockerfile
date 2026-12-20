@@ -19,7 +19,7 @@ RUN test -n "${BUILD_VERSION}" \
 	&& pnpm install --frozen-lockfile --package-import-method copy --config.fetch-timeout=600000 \
 	&& NODE_ENV=production pnpm build:app:docker
 
-FROM nginx:1.31.11-alpine3.24@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+FROM nginx:1.31.11-alpine3.24-slim@sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"
@@ -28,8 +28,7 @@ LABEL org.opencontainers.image.source="https://github.com/jauderho/dockerfiles"
 LABEL org.opencontainers.image.title="jauderho/excalidraw"
 LABEL org.opencontainers.image.description="Excalidraw is a virtual whiteboard for sketching hand-drawn like diagrams."
 
-RUN apk update \
-	&& apk upgrade -a
+RUN apk upgrade --no-cache -a
 
 COPY --from=build /opt/node_app/excalidraw-app/build /usr/share/nginx/html
 
