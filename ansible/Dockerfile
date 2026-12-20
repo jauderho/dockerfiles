@@ -29,6 +29,8 @@ RUN apt-get update && \
 	# Collections' tests/, changelogs/ and __pycache__/ (~165MB) are never read at runtime
 	# (AnsiballZ ships modules to targets). The depth keeps plugins/test/ (Jinja tests).
 	find "${collections}" -mindepth 3 -maxdepth 3 -type d \( -name tests -o -name changelogs \) -prune -exec rm -rf {} + && \
+	# Role test scenarios (molecule/) and coverage reports (htmlcov/), ~8MB.
+	find "${collections}" -type d \( -name molecule -o -name htmlcov \) -prune -exec rm -rf {} + && \
 	find "${collections}" -depth -type d -name __pycache__ -exec rm -rf {} + && \
 	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
 
