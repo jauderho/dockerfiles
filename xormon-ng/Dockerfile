@@ -307,7 +307,8 @@ RUN set -eux; \
     cd /; rm -rf /tmp/tmp.* /root/.bun
 
 COPY startup.sh /startup.sh
-RUN chmod +x /startup.sh
+RUN chmod +x /startup.sh \
+	&& dpkg --purge apt $(dpkg-query -Wf '${Package} ' 'libapt-*') && rm -rf /etc/apt /var/lib/apt /var/cache/apt /var/log/apt
 
 VOLUME [ "/home/xormon/xormon-ng/server-nest/files" ]
 

@@ -40,7 +40,8 @@ RUN apk upgrade --no-cache -a \
 	&& apk --no-cache add ca-certificates fuse tzdata \
 	&& echo "user_allow_other" >> /etc/fuse.conf \
 	&& addgroup -g 1009 rclone \
-	&& adduser -u 1009 -Ds /bin/sh -G rclone rclone
+	&& adduser -u 1009 -Ds /bin/sh -G rclone rclone \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 COPY --from=build /go/src/github.com/rclone/rclone/rclone /usr/local/bin/rclone
 COPY --from=build /config /config

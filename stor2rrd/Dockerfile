@@ -91,7 +91,8 @@ RUN wget -qO- "https://stor2rrd.com/download-static/stor2rrd/stor2rrd-$STOR_VER.
 # and sends their output to syslog.
 COPY --chmod=755 service /etc/service
 COPY startup.sh /startup.sh
-RUN chmod +x /startup.sh
+RUN chmod +x /startup.sh \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 VOLUME [ "/home/stor2rrd" ]
 

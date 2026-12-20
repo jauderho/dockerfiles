@@ -57,7 +57,8 @@ RUN \
 	apt-get autoclean && \
 	rm -rf /var/lib/apt/lists/* && \
 	apt-get clean && \
-	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf
+	find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf \
+	&& dpkg --purge apt $(dpkg-query -Wf '${Package} ' 'libapt-*') && rm -rf /etc/apt /var/lib/apt /var/cache/apt /var/log/apt
 
 WORKDIR /work
 

@@ -19,7 +19,8 @@ RUN test -n "${BUILD_VERSION}" \
     && ln -s /home/testssl/testssl.sh /usr/local/bin/testssl.sh \
     && mkdir -p /home/testssl/etc /home/testssl/bin \
     && chmod 755 /home/testssl/etc /home/testssl/bin \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+	&& dpkg --purge apt $(dpkg-query -Wf '${Package} ' 'libapt-*') && rm -rf /etc/apt /var/lib/apt /var/cache/apt /var/log/apt
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"

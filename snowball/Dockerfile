@@ -60,7 +60,8 @@ RUN test -n "${BUILD_VERSION}" && test -n "${NETTY_VERSION}" && test -n "${BC_VE
 	&& rm -rf /usr/bin/pebble \
 	&& apt-get autoremove -y --purge \
 	&& rm -rf /var/lib/apt/lists/* \
-	&& apt-get clean
+	&& apt-get clean \
+	&& dpkg --purge apt $(dpkg-query -Wf '${Package} ' 'libapt-*') && rm -rf /etc/apt /var/lib/apt /var/cache/apt /var/log/apt
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"

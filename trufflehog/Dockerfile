@@ -36,7 +36,8 @@ LABEL org.opencontainers.image.title="jauderho/trufflehog"
 LABEL org.opencontainers.image.description="trufflehog finds leaked credentials"
 
 RUN apk upgrade --no-cache -a \
-	&& apk add --no-cache git
+	&& apk add --no-cache git \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
 

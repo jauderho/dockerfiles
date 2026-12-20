@@ -11,7 +11,8 @@ RUN test -n "${BUILD_VERSION}" \
 	&& apk add --no-cache git iproute2 dumb-init \ 
 	&& apk add --no-cache -X http://dl-cdn.alpinelinux.org/alpine/edge/community docker-cli \ 
 	&& git clone --depth 1 ${GIT_URL} . \
-	&& apk del git
+	&& apk del git \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"

@@ -24,7 +24,8 @@ RUN mkdir /tmp/syslinux && \
     ln -s ../boot /tftpboot/syslinux/boot && \
     ln -s ../pxelinux.cfg /tftpboot/syslinux/pxelinux.cfg && \
     ln -s ../boot /tftpboot/syslinux/efi64/boot && \
-    ln -s ../pxelinux.cfg /tftpboot/syslinux/efi64/pxelinux.cfg
+    ln -s ../pxelinux.cfg /tftpboot/syslinux/efi64/pxelinux.cfg \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 COPY pxelinux.cfg /tftpboot/pxelinux.cfg
 

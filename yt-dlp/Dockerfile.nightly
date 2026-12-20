@@ -114,7 +114,8 @@ RUN dumb-init yt-dlp --version \
     esac \
  && find /opt/venv -name '__pycache__' -print0 | xargs -0 -n1 rm -rf \
  && find /usr/lib/ -name '__pycache__' -print0 | xargs -0 -n1 rm -rf \
- && find /usr/lib/ -name '*.pyc' -print0 | xargs -0 -n1 rm -rf
+ && find /usr/lib/ -name '*.pyc' -print0 | xargs -0 -n1 rm -rf \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 ENTRYPOINT ["dumb-init", "yt-dlp"]
 CMD ["--help"]

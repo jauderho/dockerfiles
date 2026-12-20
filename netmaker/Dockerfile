@@ -31,7 +31,8 @@ LABEL org.opencontainers.image.title="jauderho/netmaker"
 LABEL org.opencontainers.image.description="Netmaker automates fast, secure, and distributed virtual networks using Wireguard"
 
 RUN apk upgrade --no-cache -a \
-	&& apk --no-cache add gcompat iptables
+	&& apk --no-cache add gcompat iptables \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 COPY --from=build /etc/ssl/certs /etc/ssl/certs
 

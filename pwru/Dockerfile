@@ -39,7 +39,8 @@ RUN apt-get update \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates \
 	&& rm -rf /usr/bin/pebble \
 	&& rm -rf /var/lib/apt/lists/* \
-	&& apt-get clean
+	&& apt-get clean \
+	&& dpkg --purge apt $(dpkg-query -Wf '${Package} ' 'libapt-*') && rm -rf /etc/apt /var/lib/apt /var/cache/apt /var/log/apt
 
 COPY --from=build /go/src/github.com/cilium/pwru/pwru /usr/local/bin/pwru
 COPY --from=build /config /config

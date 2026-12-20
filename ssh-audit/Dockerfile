@@ -17,7 +17,8 @@ RUN test -n "${BUILD_VERSION}" \
     && addgroup ssh-audit \
     && adduser -G ssh-audit -g "ssh-audit user" -s /bin/bash -D ssh-audit \ 
     && apk del build-dependencies \
-    && rm -rf /var/cache/apk/*
+    && rm -rf /var/cache/apk/* \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"

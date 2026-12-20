@@ -56,7 +56,8 @@ RUN set -xe \
   && chmod +x imapsync oauth2.py \
   && rm -rf /var/lib/apt/lists/* \
   && rm -rf /usr/bin/pebble \
-  && apt-get clean
+  && apt-get clean \
+	&& dpkg --purge apt $(dpkg-query -Wf '${Package} ' 'libapt-*') && rm -rf /etc/apt /var/lib/apt /var/cache/apt /var/log/apt
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"

@@ -28,7 +28,8 @@ LABEL org.opencontainers.image.title="jauderho/textql"
 LABEL org.opencontainers.image.description="textql allows you to easily execute SQL against structured text like CSV or TSV"
 
 RUN apk upgrade --no-cache -a \
-	&& apk add --no-cache sqlite
+	&& apk add --no-cache sqlite \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 COPY --from=build /go/src/github.com/dinedal/textql/textql-cli /usr/local/bin/textql
 COPY --from=build /config /config

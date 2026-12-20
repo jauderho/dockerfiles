@@ -37,6 +37,7 @@ COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --from=build /go/src/github.com/openairplay/goplay2/goplay2 /usr/local/bin/goplay2
 COPY --from=build /config /config
 
-RUN apk add --no-cache fdk-aac-dev
+RUN apk add --no-cache fdk-aac-dev \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 ENTRYPOINT ["/usr/local/bin/goplay2"]

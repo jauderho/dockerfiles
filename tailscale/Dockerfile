@@ -45,7 +45,8 @@ RUN apk upgrade --no-cache -a \
 	&& apk add --no-cache ca-certificates iptables ip6tables iproute2 \
 	&& update-ca-certificates \
 	&& ln -s /usr/local/bin/tailscaled /usr/local/bin/tailscale \
-	&& rm -rf /var/cache/apk/*
+	&& rm -rf /var/cache/apk/* \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 WORKDIR /tailscale
 

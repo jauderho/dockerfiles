@@ -17,7 +17,7 @@ RUN set -x \
  && curl -Lo /usr/local/bin/youtube-dl --proto "=https" --proto-redir "=https" \
         https://github.com/ytdl-org/youtube-dl/releases/download/2021.12.17/youtube-dl \
  && chmod 0555 /usr/local/bin/youtube-dl \
- && apk del curl gnupg \
+ && apk --no-network del curl gnupg \
  && mkdir /downloads \
     # Not world-writable: --user runs need a bind mount, whose permissions apply.
  && chmod 0750 /downloads \
@@ -31,7 +31,8 @@ WORKDIR /downloads
 
 VOLUME ["/downloads"]
 
-RUN dumb-init youtube-dl --version
+RUN dumb-init youtube-dl --version \
+	&& sed -n "s/^P://p" /lib/apk/db/installed | grep -vxE "apk-tools|libapk" > /etc/apk/world && apk --no-network --purge del -q apk-tools && rm -rf /var/cache/apk
 
 ENTRYPOINT ["dumb-init", "youtube-dl"]
 CMD ["--help"]
