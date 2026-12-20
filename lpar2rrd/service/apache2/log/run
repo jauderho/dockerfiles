@@ -1,0 +1,3 @@
+#!/bin/sh
+# runsv pipes the service's output here: send it to syslog.
+exec logger -t apache2

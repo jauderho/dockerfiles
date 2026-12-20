@@ -20,7 +20,7 @@ RUN apk update \
     && apk add --no-cache \
     bash \
     wget \
-    supervisor \
+    runit \
     busybox-suid \
     apache2 \
     bc \
@@ -92,7 +92,9 @@ WORKDIR /tmp
 RUN wget -qO- "https://lpar2rrd.com/download-static/lpar2rrd/lpar2rrd-$LPAR_VER.tar" | tar x
 RUN dpkg -i /opt/lpar2rrd-agent/lpar2rrd-agent-latest_all.deb && rm -rf /opt/lpar2rrd-agent/lpar2rrd-agent-latest_all.deb
 
-COPY supervisord.conf /etc/
+# runit (runsvdir) runs rsyslog, apache2 and cron, restarts them if they exit
+# and sends their output to syslog.
+COPY --chmod=755 service /etc/service
 COPY startup.sh /startup.sh
 RUN chmod +x /startup.sh
 

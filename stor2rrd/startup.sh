@@ -92,5 +92,5 @@ if [ -f /var/run/apache2/httpd.pid ]; then
     rm /var/run/apache2/httpd.pid
 fi
 
-# Start supervisor to start the services
-/usr/bin/supervisord -c /etc/supervisord.conf -l /var/log/supervisor.log -j /var/run/supervisord.pid
+# Start the services (see /etc/service)
+exec runsvdir -P /etc/service

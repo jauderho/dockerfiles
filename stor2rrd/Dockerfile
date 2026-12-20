@@ -20,7 +20,7 @@ RUN apk update \
     && apk add --no-cache \
     bash \
     wget \
-    supervisor \
+    runit \
     busybox-suid \
     apache2 \
     bc \
@@ -88,7 +88,9 @@ RUN chmod 640 /var/spool/cron/crontabs/stor2rrd && chown stor2rrd:cron /var/spoo
 WORKDIR /tmp
 RUN wget -qO- "https://stor2rrd.com/download-static/stor2rrd/stor2rrd-$STOR_VER.tar" | tar x
 
-COPY supervisord.conf /etc/
+# runit (runsvdir) runs rsyslog, apache2 and cron, restarts them if they exit
+# and sends their output to syslog.
+COPY --chmod=755 service /etc/service
 COPY startup.sh /startup.sh
 RUN chmod +x /startup.sh
 
