@@ -13,11 +13,13 @@ RUN test -n "${BUILD_VERSION}" \
     && rm -rf /usr/bin/pebble \
     && curl --proto "=https" --proto-redir "=https" -L "${ARCHIVE_URL}${BUILD_VERSION}.tar.gz" -o /tmp/testssl.tar.gz \
     && tar xzf /tmp/testssl.tar.gz --strip 1 -C /home/testssl \
+    && rm -f /tmp/testssl.tar.gz && rm -f /home/testssl/bin/openssl.Darwin.* /home/testssl/bin/openssl.FreeBSD.* \
     && groupadd --system testssl \
     && useradd --system --gid testssl --shell /bin/bash --home-dir /home/testssl testssl \
     && ln -s /home/testssl/testssl.sh /usr/local/bin/testssl.sh \
     && mkdir -p /home/testssl/etc /home/testssl/bin \
-    && chmod 755 /home/testssl/etc /home/testssl/bin
+    && chmod 755 /home/testssl/etc /home/testssl/bin \
+    && rm -rf /var/lib/apt/lists/*
 
 LABEL org.opencontainers.image.authors="Jauder Ho <jauderho@users.noreply.github.com>"
 LABEL org.opencontainers.image.url="https://github.com/jauderho/dockerfiles"

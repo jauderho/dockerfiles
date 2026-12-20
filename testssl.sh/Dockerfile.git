@@ -8,10 +8,10 @@ ARG ARCHIVE_URL=https://github.com/testssl/testssl.sh/archive/
 ARG GIT_URL=https://github.com/testssl/testssl.sh.git
 
 RUN test -n "${BUILD_VERSION}" \
-    && apk update \
-    && apk upgrade -a \
+    && apk upgrade --no-cache -a \
     && apk add --no-cache bash procps drill git coreutils libidn curl socat openssl xxd \
     && git clone --depth 1 ${GIT_URL} --branch ${BUILD_VERSION} /home/testssl \
+    && rm -rf /home/testssl/.git && rm -f /home/testssl/bin/openssl.Darwin.* /home/testssl/bin/openssl.FreeBSD.* \
     && addgroup testssl \
     && adduser -G testssl -g "testssl user" -s /bin/bash -D testssl \
     && ln -s /home/testssl/testssl.sh /usr/local/bin/ \
