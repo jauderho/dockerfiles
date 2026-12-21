@@ -4,7 +4,7 @@ FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a904
 
 # GOBUILD: rebuild the Go binaries from the source tarball (the prebuilt ones
 # embed an old Go stdlib and x/* modules).
-FROM golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS GOBUILD
+FROM golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS GOBUILD
 
 ARG BUILD_VERSION
 ARG DEBIAN_FRONTEND=noninteractive
