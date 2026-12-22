@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:33cd73a0eedd5a9eb793fd4ef175a3fd1db80ea995d79d78d9a6051bdb69380f AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/jauderho/golang:1.27.5-alpine3.25@sha256:7ccd863c468017a2a05bcca9959fa087befc0fbd8daba38ffbde8bbc07b5dde0 AS build
 
 WORKDIR /go/src/github.com/projectdiscovery/httpx/
 
