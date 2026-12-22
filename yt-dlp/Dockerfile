@@ -2,7 +2,7 @@
 # Its glibc binary uses a private glibc in /usr/local/lib/glibc.
 FROM denoland/deno:alpine-2.9.9@sha256:745ae2e79e43783b1847e2ab2af42d1ce86ae16ac8c48957ced7c227483b4ff4 AS deno
 
-FROM ghcr.io/jauderho/alpine:3.25.1@sha256:cbd081903fb00dde86de6395060a2a7b42e5afe2a70bc2e5fc9cf4ab8c442ddc AS build
+FROM ghcr.io/jauderho/alpine:3.25.1@sha256:dabbe3891c4204d8cb0d215ef59651eef0d856688d3b860f83d5f18a2c15d519 AS build
 
 ARG BUILD_VERSION
 ARG RELEASE_URL=https://github.com/yt-dlp/yt-dlp/releases/download/
@@ -65,7 +65,7 @@ RUN apk add --no-cache binutils \
 	&& find /opt/venv -type f \( -name '*.so' -o -name '*.so.[0-9]*' \) -exec strip --strip-unneeded {} +
 
 # Same digest as the build stage: the venv hardcodes the Python minor version.
-FROM ghcr.io/jauderho/alpine:3.25.1@sha256:cbd081903fb00dde86de6395060a2a7b42e5afe2a70bc2e5fc9cf4ab8c442ddc
+FROM ghcr.io/jauderho/alpine:3.25.1@sha256:dabbe3891c4204d8cb0d215ef59651eef0d856688d3b860f83d5f18a2c15d519
 
 ARG DUMB_INIT_VERSION=1.2.5
 

@@ -1,4 +1,4 @@
-FROM ghcr.io/jauderho/alpine:3.25.1@sha256:cbd081903fb00dde86de6395060a2a7b42e5afe2a70bc2e5fc9cf4ab8c442ddc AS build
+FROM ghcr.io/jauderho/alpine:3.25.1@sha256:dabbe3891c4204d8cb0d215ef59651eef0d856688d3b860f83d5f18a2c15d519 AS build
 
 ARG BUILD_VERSION
 ARG GIT_URL=https://github.com/jauderho/docker-autocompose.git
@@ -23,7 +23,7 @@ RUN apk add --no-cache binutils \
 	&& find /opt/venv -type f \( -name '*.so' -o -name '*.so.[0-9]*' \) -exec strip --strip-unneeded {} +
 
 # Same digest as the build stage: the venv hardcodes the Python minor version.
-FROM ghcr.io/jauderho/alpine:3.25.1@sha256:cbd081903fb00dde86de6395060a2a7b42e5afe2a70bc2e5fc9cf4ab8c442ddc
+FROM ghcr.io/jauderho/alpine:3.25.1@sha256:dabbe3891c4204d8cb0d215ef59651eef0d856688d3b860f83d5f18a2c15d519
 
 COPY --from=build /opt/venv /opt/venv
 
