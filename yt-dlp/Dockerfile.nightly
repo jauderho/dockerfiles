@@ -1,6 +1,6 @@
 # deno (YouTube JS challenges) from Deno's image: Alpine's 2.7.4 carries most alerts.
 # Its glibc binary uses a private glibc in /usr/local/lib/glibc.
-FROM denoland/deno:alpine-2.9.9@sha256:745ae2e79e43783b1847e2ab2af42d1ce86ae16ac8c48957ced7c227483b4ff4 AS deno
+FROM denoland/deno:alpine-2.9.10@sha256:680ec22f2d0d183a2eb33bec35370a3177e05eceb71f22795e6b7b881d67ba38 AS deno
 
 FROM ghcr.io/jauderho/alpine:3.25.1@sha256:dabbe3891c4204d8cb0d215ef59651eef0d856688d3b860f83d5f18a2c15d519 AS build
 
