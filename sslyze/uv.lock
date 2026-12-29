@@ -271,7 +271,7 @@ wheels = [
 
 [[package]]
 name = "sslyze"
-version = "7.0.1"
+version = "7.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
@@ -280,9 +280,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "tls-parser" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/95/89/833c40cc6885b1b0538fda5bc4f10384eb04bae5998d68d741151d43322d/sslyze-7.0.1.tar.gz", hash = "sha256:7c0e69e85a7a4f53860476423710d3eb9f7982c012175bd850cd45fc2406cf3d", size = 1015086, upload-time = "2026-12-06T15:02:21.92Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b9/af/20f3328f5592ebc72fe1868fe7246a5d6764c79b77d242e4ea6dfd74f16d/sslyze-7.1.0.tar.gz", hash = "sha256:a6a8af3302654283aff0ece4d27ef71650abc6835a1d517b831991f8e95f042a", size = 968291, upload-time = "2026-12-28T22:09:06.022Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2a/9e/27a182094d9aa2f4aeb1fdbc77f3c23cc1fc3c38db7a72488ca382c3a3a4/sslyze-7.0.1-py3-none-any.whl", hash = "sha256:f1834d4d042c87746adaa350884c1fc4ce76ff1541c9c19f0b475ebef80ed0e4", size = 1041748, upload-time = "2026-12-06T15:02:20.586Z" },
+    { url = "https://files.pythonhosted.org/packages/57/e9/07733888dca017bfd242371953799c1c3266a7826ef973fb6cac2fde34a3/sslyze-7.1.0-py3-none-any.whl", hash = "sha256:9cc41a5fbd7a215a3b5432b9f676c784d767ea028c7706b55636514dcd6091de", size = 994116, upload-time = "2026-12-28T22:09:04.604Z" },
 ]
 
 [[package]]
